@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f0e12">
+<meta name="mobile-web-app-capable" content="yes">
+<title>MiPanel</title>
+<style>
+  /* ================= fuentes (servidas por el propio MiPanel) ================= */
+  @font-face { font-family: "Urbanist"; src: url(/fuentes/urbanist-latin-300-normal.woff2) format("woff2"); font-weight: 300; font-display: swap; }
+  @font-face { font-family: "Urbanist"; src: url(/fuentes/urbanist-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Urbanist"; src: url(/fuentes/urbanist-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: "Urbanist"; src: url(/fuentes/urbanist-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: "Urbanist"; src: url(/fuentes/urbanist-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+  @font-face { font-family: "Instrument Serif"; src: url(/fuentes/instrument-serif-latin-400-italic.woff2) format("woff2"); font-style: italic; font-weight: 400; font-display: swap; }
+
+  /* ================= temas ================= */
+  :root, [data-tema="aura"] {          /* arca: rosa y lila */
+    --a1: #ff3c75; --a2: #d6aaff; --a3: #ffb3d1;
+    --aura1: rgba(255, 60, 117, .55); --aura2: rgba(150, 90, 255, .42); --fondo: #0f0e12;
+  }
+  [data-tema="bosque"] {               /* Cubee: verde menta */
+    --a1: #8cf5a8; --a2: #3fd08c; --a3: #d4ffe2;
+    --aura1: rgba(46, 160, 104, .55); --aura2: rgba(10, 70, 48, .7); --fondo: #0b100e;
+  }
+  [data-tema="electrico"] {            /* CreativeJuice: azul eléctrico */
+    --a1: #4a6dff; --a2: #9fb4ff; --a3: #e04db0;
+    --aura1: rgba(37, 72, 255, .6); --aura2: rgba(120, 40, 255, .35); --fondo: #0b0c12;
+  }
+  [data-tema="calido"] {               /* GlowWell: naranja y salvia */
+    --a1: #ff7a45; --a2: #f6c7a1; --a3: #8fc9c0;
+    --aura1: rgba(226, 85, 42, .55); --aura2: rgba(111, 168, 159, .42); --fondo: #110e0c;
+  }
+  :root {
+    --texto: #f6f4f1; --suave: rgba(246,244,241,.62); --tenue: rgba(246,244,241,.38);
+    --vidrio: rgba(255,255,255,.065); --vidrio-2: rgba(255,255,255,.1); --filo: rgba(255,255,255,.13);
+    --bien: #7ee2a8; --mal: #ff6b6b; --ambar: #ffc260;
+    --claude: #e8845e; --codex: #ecebe8;
+    --r-grande: 28px; --r-mod: 24px; --r-tile: 20px; --r-chico: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; color: var(--texto); }
+  body { display: flex; flex-direction: column; position: relative; background: var(--fondo);
+    font-family: "Urbanist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 400;
+    -webkit-user-select: none; user-select: none; -webkit-font-smoothing: antialiased; }
+  /* el aura: dos manchas de color difuminadas detrás de todo */
+  body:before { content: ""; position: fixed; inset: -20%; z-index: -2; pointer-events: none;
+    background:
+      radial-gradient(42% 38% at 18% 12%, var(--aura1), transparent 70%),
+      radial-gradient(46% 42% at 88% 92%, var(--aura2), transparent 72%),
+      radial-gradient(30% 30% at 78% 18%, var(--aura2), transparent 70%);
+    filter: blur(30px); }
+  /* trama de puntos muy suave, como en arca y CreativeJuice */
+  body:after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+    background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.2px); background-size: 18px 18px; }
+  .num { font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; }
+  svg { display: block; }
+  input, textarea { font: inherit; -webkit-user-select: text; user-select: text; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+  /* ================= vidrio ================= */
+  .modulo, .ventana, .canal, nav, .segmentos, #pad, #scroll, .chip, #desconectado {
+    background: var(--vidrio);
+    -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+    box-shadow: inset 0 0 0 1px var(--filo), inset 0 1px 0 rgba(255,255,255,.12), 0 10px 30px rgba(0,0,0,.25);
+  }
+  .modulo { border-radius: var(--r-mod); padding: 16px; min-width: 0; }
+
+  /* ================= "tecla": ahora botón de vidrio ================= */
+  .tecla { position: relative; border: 0; border-radius: var(--r-chico); cursor: pointer; color: var(--texto);
+    background: var(--vidrio-2); box-shadow: inset 0 0 0 1px var(--filo), inset 0 1px 0 rgba(255,255,255,.14);
+    transition: transform .12s ease, background .2s, box-shadow .2s; --c: var(--a1); }
+  .tecla:active, .tecla.abajo { transform: scale(.95); background: rgba(255,255,255,.16); }
+  .tecla:focus-visible { outline: 2px solid var(--a1); outline-offset: 3px; }
+  .tecla:disabled { opacity: .4; }
+  /* el "led" pasa a ser un punto de luz en la esquina */
+  .led { position: absolute; top: 9px; right: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--c);
+    opacity: 0; transition: opacity .2s, box-shadow .2s; }
+  .tecla.enviando .led { opacity: 1; animation: latido .45s ease-in-out infinite alternate; }
+  .tecla.ok { box-shadow: inset 0 0 0 1.5px var(--c), 0 0 22px -4px var(--c); }
+  .tecla.ok .led, .tecla.encendida .led { opacity: 1; box-shadow: 0 0 10px var(--c); }
+  .tecla.error { box-shadow: inset 0 0 0 1.5px var(--mal), 0 0 22px -4px var(--mal); }
+  .tecla.error .led { background: var(--mal); opacity: 1; }
+  .tecla.armada { box-shadow: inset 0 0 0 1.5px var(--mal); background: rgba(255,107,107,.12); }
+  .tecla.armada .led { background: var(--mal); opacity: 1; animation: latido .35s ease-in-out infinite alternate; }
+  @keyframes latido { from { opacity: .25; } to { opacity: 1; } }
+  .ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ================= estructura ================= */
+  #paginas { flex: 1; position: relative; overflow: hidden; }
+  .pagina { position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding: 16px 16px 96px; display: none; overflow-y: auto; }
+  .pagina.activa { display: block; }
+  .cabeza { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; min-height: 24px; }
+  .cabeza h2 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+  .cabeza .extra { color: var(--suave); font-size: 13px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .contador { background: var(--a1); color: #14070c; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 9px; }
+  .enlace { background: rgba(255,255,255,.08); border: 0; color: var(--texto); font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--filo); }
+  .enlace:active { transform: scale(.95); }
+  .sub { color: var(--suave); font-size: 13px; }
+  .tenue { color: var(--tenue); }
+  .vacio { color: var(--suave); font-size: 14px; line-height: 1.5; padding: 4px 0; }
+  .vacio b { color: var(--texto); font-weight: 600; }
+
+  /* ================= navegación flotante en píldora ================= */
+  nav { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5;
+    display: flex; gap: 4px; padding: 6px; border-radius: 999px; align-items: center;
+    background: rgba(20,20,24,.55); }
+  nav .tecla { height: 46px; min-width: 46px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: transparent; box-shadow: none; color: var(--suave); font-size: 14px; font-weight: 600; }
+  nav .tecla b { font-weight: 600; display: none; }
+  nav .tecla .led { display: none; }
+  nav .tecla.activa { background: #f6f4f1; color: #121214; padding: 0 18px 0 15px; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+  nav .tecla.activa b { display: inline; }
+  #con { width: 22px; flex: none; display: flex; justify-content: center; }
+  #con i { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--mal); box-shadow: 0 0 8px var(--mal); }
+  #con.ok i { background: var(--bien); box-shadow: 0 0 8px var(--bien); }
+
+  /* ================= medidores (arco de 270°) ================= */
+  .medidores { display: grid; gap: 12px; grid-template-columns: repeat(4, 1fr); }
+  .medidor { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14px 8px 14px; }
+  .arco { position: relative; width: 108px; height: 108px; }
+  .arco svg { width: 100%; height: 100%; overflow: visible; }
+  .arco circle { fill: none; stroke-width: 7; stroke-linecap: round; }
+  .arco .pista { stroke: rgba(255,255,255,.1); }
+  .arco .valor { transition: stroke-dasharray .7s ease, stroke .3s; filter: drop-shadow(0 0 6px var(--c)); }
+  .arco .centro { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 30px; font-weight: 300; letter-spacing: -.03em; }
+  .arco .centro small { font-size: 12px; color: var(--suave); margin: 8px 0 0 2px; font-weight: 500; letter-spacing: 0; }
+  .medidor .nombre { font-size: 13.5px; font-weight: 600; margin-top: 2px; color: var(--texto); display: flex; align-items: center; gap: 6px; }
+  .medidor .nombre:before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+  .medidor .detalle { font-size: 12px; color: var(--suave); margin-top: 3px; min-height: 15px; }
+
+  /* ================= INICIO ================= */
+  .inicio { display: grid; gap: 12px; }
+  .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .reloj { padding: 6px 6px 2px; }
+  .saludo { font-size: 18px; color: var(--suave); margin-bottom: 6px; font-weight: 500; }
+  .saludo em { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-size: 1.3em; color: var(--texto); font-weight: 400; }
+  #hora { font-size: 84px; font-size: clamp(68px, 21vw, 136px); font-weight: 300; line-height: .9; letter-spacing: -.05em; }
+  #seg { font-size: .24em; color: var(--tenue); font-weight: 500; letter-spacing: 0; margin-left: .25em; vertical-align: top; position: relative; top: .45em; }
+  #fecha { font-size: 16px; color: var(--suave); margin-top: 10px; font-weight: 500; }
+  .clima-fila { display: flex; align-items: center; gap: 14px; }
+  #clima-icono { font-size: 38px; line-height: 1; width: 56px; height: 56px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px var(--filo); flex: none; }
+  #clima-temp { font-size: 40px; font-weight: 300; line-height: 1; letter-spacing: -.04em; }
+  #clima-texto { color: var(--suave); font-size: 13px; margin-top: 4px; }
+  .dias { display: flex; gap: 6px; margin-top: 14px; }
+  .dias div { flex: 1; text-align: center; font-size: 13px; font-weight: 600; padding: 8px 2px; border-radius: 16px; background: rgba(255,255,255,.05); }
+  .dias b { display: block; font-size: 11.5px; color: var(--suave); font-weight: 500; }
+  .dias span { display: block; font-size: 18px; margin: 3px 0; }
+  .dias em { font-style: normal; color: var(--tenue); font-weight: 500; }
+  .mini { display: flex; align-items: center; gap: 8px; }
+  .mini .info { flex: 1; min-width: 0; }
+  .titulo { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+  .artista { color: var(--suave); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .redonda { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
+  .redonda svg { width: 17px; height: 17px; fill: var(--texto); }
+  .redonda .led { display: none; }
+  #mm-play { background: #f6f4f1; width: 50px; height: 50px; }
+  #mm-play svg { fill: #121214; }
+
+  .lista { display: flex; flex-direction: column; gap: 2px; }
+  .dia-cal { font-size: 12.5px; color: var(--suave); font-weight: 600; margin: 10px 0 4px; }
+  .dia-cal:first-child { margin-top: 0; }
+  .evento { display: flex; gap: 12px; align-items: center; padding: 9px 10px; margin: 0 -6px; border-radius: 16px; background: none; border: 0; text-align: left; width: calc(100% + 12px); }
+  .evento:active { background: rgba(255,255,255,.06); }
+  .evento .hora-ev { width: 44px; flex: none; font-size: 13.5px; font-weight: 600; color: var(--suave); }
+  .evento .barra-ev { width: 3px; align-self: stretch; border-radius: 2px; background: var(--a2); flex: none; opacity: .7; }
+  .evento .txt { min-width: 0; flex: 1; }
+  .evento .t { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .evento .s { font-size: 12.5px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .evento.ahora { background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px var(--filo); }
+  .evento.ahora .barra-ev { background: var(--a1); box-shadow: 0 0 10px var(--a1); opacity: 1; }
+  .evento.ahora .s { color: var(--texto); }
+  .mail { display: flex; gap: 12px; padding: 8px 10px; margin: 0 -6px; border-radius: 16px; background: none; border: 0; text-align: left; width: calc(100% + 12px); align-items: center; }
+  .mail:active { background: rgba(255,255,255,.06); }
+  .mail .txt { min-width: 0; flex: 1; }
+  .mail .de { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mail .as { font-size: 12.5px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mail .cu { font-size: 12px; color: var(--tenue); flex: none; align-self: flex-start; padding-top: 3px; font-weight: 600; }
+
+  .insignia { width: 34px; height: 34px; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; color: var(--c); background: rgba(255,255,255,.07);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent); }
+
+  /* ================= PC ================= */
+  .pc { display: flex; flex-direction: column; gap: 12px; }
+  .fila-mod { display: grid; gap: 12px; grid-template-columns: 1.35fr .75fr 1fr; }
+  .proc { display: flex; align-items: center; gap: 11px; padding: 5px 0; }
+  .proc .insignia { width: 28px; height: 28px; border-radius: 10px; font-size: 12px; }
+  .proc .n { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .proc .n small { color: var(--tenue); font-size: 12px; margin-left: 4px; font-weight: 600; }
+  .proc .p { font-size: 14.5px; font-weight: 700; }
+  .vol-mod { display: flex; flex-direction: column; align-items: center; }
+  .vol-mod .vol-num { font-size: 28px; font-weight: 300; letter-spacing: -.03em; margin-bottom: 10px; }
+  .vol-botones { display: flex; gap: 6px; margin-top: 14px; }
+  .vol-botones .tecla { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .vol-botones .tecla .led { display: none; }
+  .vol-botones .tecla svg { width: 16px; height: 16px; }
+  .vol-botones .tecla.encendida { color: var(--mal); box-shadow: inset 0 0 0 1px var(--mal); }
+  .red-fila { display: flex; gap: 18px; }
+  .red-fila > div { flex: 1; }
+  .red-fila .v { font-size: 24px; font-weight: 300; letter-spacing: -.02em; margin-top: 2px; }
+  .disco { margin-top: 12px; }
+  .fila { display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; }
+  .barra { height: 6px; background: rgba(255,255,255,.08); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+  .barra i { display: block; height: 100%; border-radius: 3px; transition: width .6s; }
+
+  /* deslizadores */
+  .fader { position: relative; touch-action: none; cursor: pointer; }
+  .fader .riel { position: absolute; background: rgba(255,255,255,.09); border-radius: 999px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+  .fader .lleno { position: absolute; background: linear-gradient(90deg, var(--a2), var(--a1)); border-radius: 999px; }
+  .fader .perilla { position: absolute; border-radius: 999px; background: #f6f4f1; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  .fader.v { width: 58px; height: 136px; }
+  .fader.v .riel { left: 0; right: 0; top: 0; bottom: 0; border-radius: 20px; }
+  .fader.v .lleno { left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, var(--a1), var(--a2)); border-radius: 0; }
+  .fader.v .perilla { left: 50%; width: 26px; height: 5px; margin: 0 0 -2px -13px; box-shadow: none; opacity: .9; }
+  .fader.h { height: 40px; flex: 1; }
+  .fader.h .riel { top: 0; bottom: 0; left: 0; right: 0; border-radius: 14px; }
+  .fader.h .lleno { top: 0; bottom: 0; left: 0; border-radius: 0; }
+  .fader.h .perilla { top: 50%; width: 4px; height: 18px; margin: -9px 0 0 -2px; }
+  .fader.mudo .lleno { background: rgba(255,255,255,.18); }
+
+  /* ================= IA ================= */
+  .ia { display: flex; flex-direction: column; gap: 12px; }
+  .sesion { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: rgba(255,255,255,.05); margin-top: 8px;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+  .sesion:first-child { margin-top: 0; }
+  .sesion .punto { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--tenue); }
+  .sesion.trabajando .punto { background: var(--bien); box-shadow: 0 0 10px var(--bien); animation: latido .8s ease-in-out infinite alternate; }
+  .sesion.esperando { background: color-mix(in srgb, var(--a1) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a1) 55%, transparent); }
+  .sesion.esperando .punto { background: var(--a1); box-shadow: 0 0 10px var(--a1); }
+  .sesion.fallo .punto { background: var(--mal); box-shadow: 0 0 10px var(--mal); }
+  .sesion .txt { flex: 1; min-width: 0; }
+  .sesion .p { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sesion .e { font-size: 12.5px; color: var(--suave); }
+  .sesion.esperando .e { color: var(--texto); }
+  .sesion.fallo .e { color: var(--mal); }
+  .sesion .h { font-size: 12.5px; color: var(--suave); font-weight: 600; }
+
+  /* ================= CONTROL ================= */
+  #pag-control { display: none; flex-direction: column; padding-bottom: 92px; overflow: hidden; }
+  #pag-control.activa { display: flex; }
+  .segmentos { display: flex; gap: 4px; padding: 5px; border-radius: 999px; margin-bottom: 12px; flex: none; }
+  .segmentos button { flex: 1; height: 38px; border: 0; background: none; border-radius: 999px; color: var(--suave); font-size: 14px; font-weight: 600; }
+  .segmentos button.activa { background: #f6f4f1; color: #121214; }
+  .vista { display: none; flex: 1; min-height: 0; }
+  .vista.activa { display: flex; }
+  #v-trackpad { gap: 12px; }
+  .pad-col { flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  #pad { flex: 1; border-radius: var(--r-grande); touch-action: none; position: relative;
+    background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1.3px); background-size: 22px 22px; }
+  #pad .ayuda { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 12.5px; color: var(--tenue); pointer-events: none; padding: 0 14px; font-weight: 500; }
+  #pad .huella { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, color-mix(in srgb, var(--a1) 55%, transparent), transparent 70%); display: none; }
+  #pad.arrastrando { box-shadow: inset 0 0 0 2px var(--a1), 0 0 30px -8px var(--a1); }
+  .clics { display: flex; gap: 10px; flex: none; }
+  .clics .tecla { flex: 1; height: 52px; font-size: 14px; font-weight: 600; border-radius: 18px; }
+  .clics .tecla.medio { flex: .5; }
+  .clics .tecla .led { display: none; }
+  #scroll { width: 56px; flex: none; border-radius: var(--r-grande); touch-action: none; position: relative;
+    background-image: repeating-linear-gradient(180deg, transparent 0 10px, rgba(255,255,255,.06) 10px 12px); }
+  #scroll span { position: absolute; left: 0; right: 0; text-align: center; color: var(--tenue); font-size: 14px; }
+  #v-teclado { flex-direction: column; gap: 12px; }
+  .escribir { display: flex; gap: 10px; }
+  #entrada { flex: 1; height: 54px; border-radius: 999px; border: 0; padding: 0 22px; font-size: 17px; color: var(--texto); background: rgba(255,255,255,.08);
+    box-shadow: inset 0 0 0 1px var(--filo); outline: none; }
+  #entrada::placeholder { color: var(--tenue); }
+  #entrada:focus { box-shadow: inset 0 0 0 1.5px var(--a1); }
+  .escribir .tecla { width: 96px; height: 54px; font-weight: 600; font-size: 15px; border-radius: 999px; background: #f6f4f1; color: #121214; }
+  .escribir .tecla .led { display: none; }
+  .teclas-rapidas { display: grid; gap: 10px 8px; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); overflow-y: auto; padding: 2px; }
+  .teclas-rapidas .tecla { height: 48px; font-size: 13.5px; font-weight: 600; border-radius: 16px; }
+  .teclas-rapidas .tecla .led { display: none; }
+  .teclas-rapidas .flecha { font-size: 18px; }
+  #v-ventanas { flex-direction: column; overflow-y: auto; gap: 8px; }
+  .ventana { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 10px; border-radius: 22px; flex: none; }
+  .ventana.activa { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--a1) 70%, transparent), 0 0 24px -10px var(--a1); }
+  .ventana .abrir { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; background: none; border: 0; text-align: left; padding: 2px 0; }
+  .ventana .txt { min-width: 0; }
+  .ventana .t { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ventana .a { font-size: 12.5px; color: var(--suave); }
+  .ventana.min .t { color: var(--suave); }
+  .ventana .acc { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
+  .ventana .acc .led { display: none; }
+  .ventana .acc svg { width: 15px; height: 15px; }
+  .ventana .acc.armada { color: var(--mal); }
+  #v-volumen { flex-direction: column; gap: 8px; overflow-y: auto; }
+  .canal { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 22px; flex: none; }
+  .canal .nom { width: 104px; flex: none; min-width: 0; }
+  .canal .nom div { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .canal .nom small { font-size: 12.5px; color: var(--suave); font-weight: 600; }
+  .canal.general { padding: 14px; }
+  .canal .tecla { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
+  .canal .tecla .led { display: none; }
+  .canal .tecla svg { width: 16px; height: 16px; }
+  .canal .tecla.encendida { color: var(--mal); box-shadow: inset 0 0 0 1px var(--mal); }
+
+  /* ================= ATAJOS ================= */
+  .grupos { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 14px; margin: 0 -2px; scrollbar-width: none; }
+  .grupos::-webkit-scrollbar { display: none; }
+  .grupo { flex: none; height: 40px; padding: 0 16px 0 14px; display: flex; align-items: center; gap: 8px;
+    font-size: 14px; font-weight: 600; color: var(--suave); border-radius: 999px; background: rgba(255,255,255,.06); }
+  .grupo .led { display: none; }
+  .grupo i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .grupo small { color: var(--tenue); font-weight: 600; font-size: 12px; }
+  .grupo.activa { background: #f6f4f1; color: #121214; box-shadow: none; }
+  .grupo.activa small { color: rgba(18,18,20,.5); }
+  .teclas { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); padding-bottom: 8px; }
+  .atajo { height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px 8px 10px;
+    border-radius: var(--r-tile); background: var(--vidrio); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+  .atajo .ic2 { font-size: 26px; line-height: 1; width: 52px; height: 52px; border-radius: 17px; display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--c) 16%, rgba(255,255,255,.04)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent); }
+  .atajo .nom { font-size: 13px; font-weight: 600; line-height: 1.15; text-align: center;
+    max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .atajo.armada .nom { color: var(--mal); }
+
+  /* ================= horizontal ================= */
+  @media (orientation: landscape) {
+    .inicio { grid-template-columns: 1.05fr 1fr 1fr; align-items: start; }
+    .fila-mod { grid-template-columns: 1.35fr .7fr 1fr; }
+    .teclas { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  }
+  @media (orientation: landscape) and (max-height: 480px) {
+    /* con el celular acostado la altura es lo que falta: la barra pasa a ser vertical, a la izquierda */
+    .pagina { padding: 12px 14px 12px 84px; }
+    #pag-control { padding-bottom: 12px; }
+    nav { left: calc(10px + env(safe-area-inset-left)); top: 50%; bottom: auto; transform: translateY(-50%); flex-direction: column; padding: 5px; gap: 3px; }
+    nav .tecla { height: 46px; width: 46px; min-width: 0; padding: 0; }
+    nav .tecla.activa { padding: 0; }
+    nav .tecla.activa b { display: none; }
+    #con { width: auto; height: 18px; align-items: center; }
+    #aviso { bottom: 16px; }
+    .saludo { font-size: 15px; margin-bottom: 2px; }
+    #hora { font-size: 13vw; font-size: clamp(52px, 10.5vw, 104px); }
+    #fecha { font-size: 14px; margin-top: 6px; }
+    .modulo { padding: 12px 14px; }
+    .inicio .col { gap: 10px; }
+    #clima-icono { width: 44px; height: 44px; font-size: 28px; border-radius: 14px; }
+    #clima-temp { font-size: 30px; }
+    .dias { margin-top: 10px; } .dias div { padding: 5px 2px; } .dias span { font-size: 15px; }
+    .arco { width: 80px; height: 80px; } .arco .centro { font-size: 22px; }
+    .medidor { padding: 10px 6px 10px; }
+    .fader.v { height: 84px; }
+    .vol-mod .vol-num { font-size: 22px; margin-bottom: 6px; }
+    .vol-botones { margin-top: 10px; }
+    .proc { padding: 3px 0; }
+    .cabeza { margin-bottom: 8px; }
+    .atajo { height: 96px; } .atajo .ic2 { width: 44px; height: 44px; font-size: 22px; }
+  }
+  @media (orientation: portrait) {
+    .medidores { grid-template-columns: repeat(2, 1fr); }
+    .fila-mod { grid-template-columns: 1fr 1fr; }
+    .fila-mod .top-mod { grid-column: 1 / -1; }
+    #v-trackpad { flex-direction: column-reverse; }
+    #scroll { width: auto; height: 48px; flex: none; background-image: repeating-linear-gradient(90deg, transparent 0 10px, rgba(255,255,255,.06) 10px 12px); }
+  }
+
+  /* ================= PIN ================= */
+  #acceso { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 10; display: none; background: var(--fondo);
+    flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; text-align: center; }
+  #acceso:before { content: ""; position: absolute; inset: -20%; z-index: -1;
+    background: radial-gradient(40% 35% at 30% 20%, var(--aura1), transparent 70%), radial-gradient(45% 40% at 75% 85%, var(--aura2), transparent 70%); filter: blur(30px); }
+  #acceso.ver { display: flex; }
+  #acceso .lado { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  #acceso h1 { font-size: 30px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; }
+  #acceso h1 em { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; font-size: 1.15em; }
+  #acceso p { color: var(--suave); max-width: 290px; line-height: 1.45; font-size: 15px; }
+  .puntos { display: flex; gap: 14px; height: 16px; align-items: center; }
+  .puntos i { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px var(--filo); transition: background .15s; }
+  .puntos i.lleno { background: #f6f4f1; box-shadow: 0 0 10px rgba(255,255,255,.5); }
+  .puntos.mal { animation: sacude .35s; }
+  .puntos.mal i.lleno { background: var(--mal); box-shadow: 0 0 10px var(--mal); }
+  @keyframes sacude { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  #pin-error { color: var(--mal); min-height: 1.3em; font-size: 14px; font-weight: 500; }
+  .teclado { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px; }
+  .teclado .tecla { height: 72px; border-radius: 50%; font-size: 26px; font-weight: 400;
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  .teclado .tecla .led { display: none; }
+  .teclado .tecla.chica { font-size: 14px; font-weight: 600; color: var(--suave); background: transparent; box-shadow: none; }
+  #cambiar-pc { background: none; border: 0; color: var(--suave); font-size: 14px; font-weight: 600; text-decoration: underline; padding: 8px; display: none; }
+  @media (orientation: landscape) and (max-height: 480px) {
+    #acceso { flex-direction: row; gap: 48px; }
+    .teclado { grid-template-columns: repeat(3, 60px); gap: 10px; }
+    .teclado .tecla { height: 60px; }
+  }
+
+  #aviso { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 6; max-width: 90vw; text-align: center; display: none;
+    padding: 12px 18px; border-radius: 18px; font-size: 14px; font-weight: 500;
+    background: rgba(60,20,24,.8); color: #ffe1e1; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    box-shadow: inset 0 0 0 1px rgba(255,107,107,.45), 0 10px 30px rgba(0,0,0,.35); }
+  #aviso.bien { background: rgba(20,40,30,.8); color: #dcf8e8; box-shadow: inset 0 0 0 1px rgba(126,226,168,.45), 0 10px 30px rgba(0,0,0,.35); }
+  #desconectado { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); padding: 9px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; color: var(--suave); display: none; z-index: 4; }
+</style>
+</head>
+<body>
+
+<div id="paginas">
+
+  <!-- ===================== INICIO ===================== -->
+  <section class="pagina activa" data-p="inicio">
+    <div class="inicio">
+      <div class="col">
+        <div class="reloj">
+          <div class="saludo" id="saludo"></div>
+          <div id="hora" class="num">--:--</div>
+          <div id="fecha"></div>
+        </div>
+        <div class="modulo">
+          <div class="clima-fila">
+            <div id="clima-icono">·</div>
+            <div><div id="clima-temp" class="num">--°</div><div id="clima-texto">Cargando el clima</div></div>
+          </div>
+          <div class="dias" id="dias"></div>
+        </div>
+        <div class="modulo mini">
+          <div class="info">
+            <div class="titulo" id="mm-titulo">Nada sonando</div>
+            <div class="artista" id="mm-artista">Pon música en el PC</div>
+          </div>
+          <button class="tecla redonda" data-media="anterior" aria-label="Anterior"><span class="led"></span><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+          <button class="tecla redonda" data-media="playpause" aria-label="Reproducir o pausar" id="mm-play"><span class="led"></span><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+          <button class="tecla redonda" data-media="siguiente" aria-label="Siguiente"><span class="led"></span><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+        </div>
+      </div>
+      <div class="modulo">
+        <div class="cabeza"><h2>Calendario</h2><span class="extra" id="cal-extra"></span>
+          <button class="enlace" data-url="https://calendar.google.com/">Abrir</button></div>
+        <div class="lista" id="cal"><div class="vacio">Cargando…</div></div>
+      </div>
+      <div class="modulo">
+        <div class="cabeza"><h2>Gmail</h2><span class="contador" id="mail-n" style="display:none"></span><span class="extra"></span>
+          <button class="enlace" data-url="https://mail.google.com/">Abrir</button></div>
+        <div class="lista" id="mail"><div class="vacio">Cargando…</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PC ===================== -->
+  <section class="pagina" data-p="pc">
+    <div class="pc">
+      <div class="medidores">
+        <div class="modulo medidor" style="--c: var(--a1)"><div class="arco" id="g-cpu"></div><div class="nombre">Procesador</div><div class="detalle num" id="d-cpu"></div></div>
+        <div class="modulo medidor" style="--c: var(--a2)"><div class="arco" id="g-ram"></div><div class="nombre">Memoria</div><div class="detalle num" id="d-ram"></div></div>
+        <div class="modulo medidor" style="--c: var(--a3)"><div class="arco" id="g-gpu"></div><div class="nombre" id="n-gpu">Tarjeta gráfica</div><div class="detalle num" id="d-gpu"></div></div>
+        <div class="modulo medidor" style="--c: #ecebe8"><div class="arco" id="g-disco"></div><div class="nombre" id="n-disco">Disco</div><div class="detalle num" id="d-disco"></div></div>
+      </div>
+      <div class="fila-mod">
+        <div class="modulo top-mod">
+          <div class="cabeza"><h2>Lo que más usa el procesador</h2><span class="extra num" id="top-total"></span></div>
+          <div id="top"><div class="vacio">Midiendo…</div></div>
+        </div>
+        <div class="modulo vol-mod">
+          <div class="cabeza" style="margin-bottom:4px"><h2>Volumen</h2></div>
+          <div class="vol-num num" id="vol-num">–</div>
+          <div class="fader v" id="vol-fader" data-sin-gesto></div>
+          <div class="vol-botones">
+            <button class="tecla" id="vol-mudo" aria-label="Silenciar"><span class="led"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg></span></button>
+            <button class="tecla" data-media="volumen-" aria-label="Bajar volumen"><span class="led"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></span></button>
+            <button class="tecla" data-media="volumen+" aria-label="Subir volumen"><span class="led"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+          </div>
+        </div>
+        <div class="modulo">
+          <div class="cabeza"><h2>Red</h2></div>
+          <div class="red-fila">
+            <div><div class="sub">Bajada</div><div class="v num" id="red-baja">–</div></div>
+            <div><div class="sub">Subida</div><div class="v num" id="red-sube">–</div></div>
+          </div>
+          <div id="discos"></div>
+          <div class="sub" id="encendido" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== IA ===================== -->
+  <section class="pagina" data-p="ia">
+    <div class="ia">
+      <div class="medidores">
+        <div class="modulo medidor" style="--c: var(--claude)"><div class="arco" id="g-c5"></div><div class="nombre">Claude, 5 horas</div><div class="detalle num" id="d-c5"></div></div>
+        <div class="modulo medidor" style="--c: var(--claude)"><div class="arco" id="g-c7"></div><div class="nombre">Claude, semanal</div><div class="detalle num" id="d-c7"></div></div>
+        <div class="modulo medidor" style="--c: var(--codex)"><div class="arco" id="g-x5"></div><div class="nombre">Codex, 5 horas</div><div class="detalle num" id="d-x5"></div></div>
+        <div class="modulo medidor" style="--c: var(--codex)"><div class="arco" id="g-x7"></div><div class="nombre">Codex, semanal</div><div class="detalle num" id="d-x7"></div></div>
+      </div>
+      <div class="modulo">
+        <div class="cabeza"><h2>Sesiones de Claude Code</h2><span class="extra" id="ses-resumen"></span></div>
+        <div id="sesiones"><div class="vacio">Buscando sesiones…</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== CONTROL ===================== -->
+  <section class="pagina" data-p="control" id="pag-control">
+    <div class="segmentos" id="segmentos">
+      <button data-v="trackpad" class="activa">Trackpad</button>
+      <button data-v="teclado">Teclado</button>
+      <button data-v="ventanas">Ventanas</button>
+      <button data-v="volumen">Volumen</button>
+    </div>
+    <div class="vista activa" id="v-trackpad">
+      <div class="pad-col">
+        <div id="pad" data-sin-gesto><div class="huella" id="huella"></div>
+          <div class="ayuda">Desliza para mover · toca para hacer clic · dos dedos para desplazar o clic derecho · mantén para arrastrar</div></div>
+        <div class="clics">
+          <button class="tecla" data-clic="izq"><span class="led"></span>Clic</button>
+          <button class="tecla medio" data-clic="medio"><span class="led"></span>Medio</button>
+          <button class="tecla" data-clic="der"><span class="led"></span>Clic derecho</button>
+        </div>
+      </div>
+      <div id="scroll" data-sin-gesto><span style="top:8px">▲</span><span style="bottom:8px">▼</span></div>
+    </div>
+    <div class="vista" id="v-teclado">
+      <div class="escribir">
+        <input id="entrada" type="text" autocomplete="off" autocapitalize="sentences" placeholder="Lo que escribas aquí aparece en el PC">
+        <button class="tecla" data-tecla="enter"><span class="led"></span>Enter</button>
+      </div>
+      <div class="teclas-rapidas" id="rapidas"></div>
+    </div>
+    <div class="vista" id="v-ventanas"><div class="vacio">Cargando ventanas…</div></div>
+    <div class="vista" id="v-volumen"><div class="vacio">Cargando volumen…</div></div>
+  </section>
+
+  <!-- ===================== ATAJOS ===================== -->
+  <section class="pagina" data-p="atajos">
+    <div class="grupos" id="grupos"></div>
+    <div class="teclas" id="teclas"></div>
+  </section>
+</div>
+
+<nav id="nav">
+  <button class="tecla activa" data-ir="inicio"><span class="led"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span><b>Inicio</b></button>
+  <button class="tecla" data-ir="pc"><span class="led"></span><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><b>PC</b></button>
+  <button class="tecla" data-ir="ia"><span class="led"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></span><b>IA</b></button>
+  <button class="tecla" data-ir="control"><span class="led"></span><span class="ic"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg></span><b>Control</b></button>
+  <button class="tecla" data-ir="atajos"><span class="led"></span><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><b>Atajos</b></button>
+  <span id="con" title="Conexión con el PC"><i></i></span>
+</nav>
+
+<div id="acceso">
+  <div class="lado">
+    <h1>Conecta tu <em>PC</em></h1>
+    <p>Escribe el PIN que aparece en la ventana de MiPanel.</p>
+    <div class="puntos" id="puntos"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="pin-error"></div>
+    <button id="cambiar-pc">Elegir otro PC</button>
+  </div>
+  <div class="teclado" id="teclado"></div>
+</div>
+<div id="aviso" role="status"></div>
+<div id="desconectado">Reconectando con el PC</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var ws = null, conectado = false, espera = 1000, sigId = 1, pendientes = {};
+  var esApp = typeof window.Android !== "undefined";
+  var COLORES = ["#f2b53a", "#5fb4ff", "#e86fb5", "#6edc9a", "#a98bff", "#ff8a5b", "#4dd4d0"];
+  var APP_COLOR = { "Photoshop": "#31a8ff", "Illustrator": "#ff9a00", "After Effects": "#9999ff", "3ds Max": "#2db7c9",
+    "Claude": "#e07a52", "Google Chrome": "#6edc9a", "Visual Studio Code": "#5fb4ff", "Discord": "#8c9cff", "Spotify": "#4fd27e" };
+
+  /* ---------------- utilidades ---------------- */
+  function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) { window["_" + k] = v; } }
+  function leer(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return window["_" + k] || ""; } }
+  function vibrar(ms) { if (navigator.vibrate) navigator.vibrate(ms || 10); }
+  function cerca(el, sel) {
+    while (el && el.nodeType === 1) { if ((el.matches || el.webkitMatchesSelector).call(el, sel)) return el; el = el.parentNode; }
+    return null;
+  }
+  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function colorDe(nombre) {
+    if (APP_COLOR[nombre]) return APP_COLOR[nombre];
+    var h = 0; for (var i = 0; i < nombre.length; i++) h = (h * 31 + nombre.charCodeAt(i)) >>> 0;
+    return COLORES[h % COLORES.length];
+  }
+  function insignia(nombre) { return '<span class="insignia" style="--c:' + colorDe(nombre) + '">' + esc((nombre || "?").charAt(0).toUpperCase()) + "</span>"; }
+  function dos(n) { return (n < 10 ? "0" : "") + n; }
+  var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  function mayus(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function hhmm(d) { return dos(d.getHours()) + ":" + dos(d.getMinutes()); }
+  function duracion(seg) {
+    seg = Math.max(0, Math.round(seg)); var d = Math.floor(seg / 86400), h = Math.floor(seg % 86400 / 3600), m = Math.floor(seg % 3600 / 60);
+    if (d) return d + " d " + h + " h"; if (h) return h + " h " + m + " min"; return m + " min";
+  }
+  function hace(seg) { return seg < 60 ? "ahora" : "hace " + duracion(seg); }
+  function bytes(b) { var u = ["B", "KB", "MB", "GB", "TB"], i = 0; while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; } return (b >= 100 || i === 0 ? Math.round(b) : b.toFixed(1)) + " " + u[i]; }
+
+  /* ---------------- avisos ---------------- */
+  var avisoT;
+  function avisar(t, bien) { var a = $("aviso"); a.textContent = t; a.className = bien ? "bien" : ""; a.style.display = "block"; clearTimeout(avisoT); avisoT = setTimeout(function () { a.style.display = "none"; }, bien ? 1800 : 3500); }
+
+  /* ---------------- PIN ---------------- */
+  var m = /[?&]pin=(\d+)/.exec(location.search);
+  if (m) { guardar("mipanel_pin", m[1]); if (history.replaceState) history.replaceState(null, "", location.pathname); }
+  var pinEscrito = "";
+  (function () {
+    var t = $("teclado"), k = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Borrar", "0", "Listo"];
+    for (var i = 0; i < k.length; i++) t.insertAdjacentHTML("beforeend", '<button class="tecla' + (k[i].length > 1 ? " chica" : "") + '" data-k="' + k[i] + '"><span class="led"></span>' + k[i] + "</button>");
+    t.addEventListener("click", function (e) {
+      var b = cerca(e.target, "[data-k]"); if (!b) return;
+      var c = b.getAttribute("data-k"); vibrar(8);
+      if (c === "Borrar") pinEscrito = pinEscrito.slice(0, -1);
+      else if (c === "Listo") { enviarPin(); return; }
+      else if (pinEscrito.length < 6) pinEscrito += c;
+      $("puntos").className = "puntos"; $("pin-error").textContent = ""; puntos();
+      if (pinEscrito.length === 6) setTimeout(enviarPin, 120);
+    });
+  })();
+  function puntos() { var p = $("puntos").children; for (var i = 0; i < p.length; i++) p[i].className = i < pinEscrito.length ? "lleno" : ""; }
+  function enviarPin() {
+    if (pinEscrito.length !== 6) { $("pin-error").textContent = "El PIN tiene 6 números."; return; }
+    guardar("mipanel_pin", pinEscrito);
+    if (esApp && window.Android.guardarPin) window.Android.guardarPin(pinEscrito);
+    $("acceso").className = ""; conectar();
+  }
+  function pedirPin(error) {
+    $("acceso").className = "ver"; puntos(); $("pin-error").textContent = error || "";
+    if (error) { $("puntos").className = "puntos mal"; setTimeout(function () { pinEscrito = ""; puntos(); $("puntos").className = "puntos"; }, 700); }
+    if (esApp) $("cambiar-pc").style.display = "inline-block";
+  }
+  $("cambiar-pc").onclick = function () { window.Android.cambiarPc(); };
+
+  /* ---------------- conexión ---------------- */
+  function conectar() {
+    var pin = leer("mipanel_pin");
+    if (!pin) { pedirPin(); return; }
+    try { ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws?pin=" + encodeURIComponent(pin)); }
+    catch (e) { reintentar(); return; }
+    ws.onopen = function () { espera = 1000; };
+    ws.onmessage = function (ev) {
+      var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+      if (d.tipo === "error") {
+        ws.onclose = null; ws.close();
+        if (d.motivo === "bloqueado") pedirPin("Demasiados intentos. Espera un minuto.");
+        else { guardar("mipanel_pin", ""); pinEscrito = pinEscrito || "000000"; pedirPin("PIN incorrecto. Revísalo en la ventana de MiPanel."); }
+        return;
+      }
+      if (!conectado) { conectado = true; marcar(); }
+      var f = RECEPTORES[d.tipo]; if (f) f(d);
+    };
+    ws.onclose = function () { conectado = false; marcar(); reintentar(); };
+    ws.onerror = function () { try { ws.close(); } catch (e) {} };
+  }
+  function reintentar() { setTimeout(conectar, espera); espera = Math.min(espera * 1.6, 8000); }
+  function marcar() { $("con").className = conectado ? "ok" : ""; $("desconectado").style.display = conectado ? "none" : "block"; }
+  /* envía una acción; si se pasa "listo", espera la confirmación del PC */
+  function enviar(o, listo) {
+    if (!ws || ws.readyState !== 1) { avisar("Sin conexión con el PC. Revisa que MiPanel siga abierto."); if (listo) listo(false); return false; }
+    if (listo) {
+      o.id = sigId++;
+      var id = o.id;
+      pendientes[id] = { f: listo, t: setTimeout(function () { delete pendientes[id]; listo(false, "El PC no respondió."); }, 5000) };
+    }
+    ws.send(JSON.stringify(o)); return true;
+  }
+  function hecho(d) {
+    var p = pendientes[d.id]; if (!p) { if (!d.ok && d.texto) avisar(d.texto); return; }
+    clearTimeout(p.t); delete pendientes[d.id]; p.f(d.ok, d.texto);
+  }
+  function conAviso(ok, texto) { if (!ok) avisar(texto || "No se pudo hacer."); }
+
+  /* ---------------- navegación ---------------- */
+  var orden = ["inicio", "pc", "ia", "control", "atajos"], actual = 0;
+  function ir(i) {
+    actual = (i + orden.length) % orden.length;
+    var ps = document.querySelectorAll(".pagina"), bs = document.querySelectorAll("#nav .tecla");
+    for (var k = 0; k < ps.length; k++) ps[k].className = "pagina" + (ps[k].getAttribute("data-p") === orden[actual] ? " activa" : "");
+    for (k = 0; k < bs.length; k++) bs[k].className = "tecla" + (bs[k].getAttribute("data-ir") === orden[actual] ? " activa" : "");
+    guardar("mipanel_pag", actual);
+  }
+  $("nav").addEventListener("click", function (e) { var b = cerca(e.target, "[data-ir]"); if (b) { vibrar(6); ir(orden.indexOf(b.getAttribute("data-ir"))); } });
+  var g0 = parseInt(leer("mipanel_pag"), 10); if (g0 >= 0 && g0 < orden.length) ir(g0);
+  var x0 = null, y0 = 0;
+  $("paginas").addEventListener("touchstart", function (e) {
+    x0 = cerca(e.target, "[data-sin-gesto], .grupos, input, .fader") ? null : e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive: true });
+  $("paginas").addEventListener("touchend", function (e) {
+    if (x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 1.6) ir(actual + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+
+  /* ---------------- botones genéricos ---------------- */
+  document.addEventListener("click", function (e) {
+    var b = cerca(e.target, "[data-media]");
+    if (b) { vibrar(); enviar({ accion: "media", valor: b.getAttribute("data-media") }); return; }
+    b = cerca(e.target, "[data-url]");
+    if (b) { vibrar(); enviar({ accion: "abrir_url", url: b.getAttribute("data-url") }, function (ok, t) { if (ok) avisar("Abierto en el PC", true); else conAviso(ok, t); }); return; }
+    b = cerca(e.target, "[data-tecla]");
+    if (b) { vibrar(); enviar({ accion: "tecla", valor: b.getAttribute("data-tecla") }); }
+  });
+
+  /* ---------------- reloj ---------------- */
+  function tic() {
+    var d = new Date();
+    $("hora").innerHTML = hhmm(d) + '<span id="seg">' + dos(d.getSeconds()) + "</span>";
+    $("fecha").textContent = mayus(DIAS[d.getDay()]) + " " + d.getDate() + " de " + MESES[d.getMonth()];
+  }
+  tic(); setInterval(tic, 1000); setInterval(function () { if ($("saludo")) pintarSaludo(); }, 60000);
+
+  /* ---------------- medidor de arco ---------------- */
+  var R = 42, C = 2 * Math.PI * R, A = C * 0.75;
+  function medidor(id, pct, centro, color) {
+    var el = $(id);
+    if (!el.firstChild) el.innerHTML = '<svg viewBox="0 0 100 100"><circle class="pista" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + A + " " + C + '" transform="rotate(135 50 50)"/>' +
+      '<circle class="valor" cx="50" cy="50" r="' + R + '" stroke-dasharray="0 ' + C + '" transform="rotate(135 50 50)"/></svg><div class="centro num"></div>';
+    var v = el.querySelector(".valor");
+    var p = pct == null ? 0 : Math.max(0, Math.min(100, pct));
+    v.setAttribute("stroke-dasharray", (A * p / 100) + " " + C);
+    v.style.stroke = p >= 90 ? "var(--mal)" : (color || "var(--c)");
+    v.style.opacity = pct == null ? 0 : 1;
+    el.querySelector(".centro").innerHTML = centro;
+  }
+  function pctTexto(p) { return p == null ? "–" : Math.round(p) + "<small>%</small>"; }
+
+  /* ================= receptores ================= */
+  var RECEPTORES = {
+    hecho: hecho,
+    estado: pintarEstado,
+    clima: pintarClima,
+    config: pintarConfig,
+    procesos: pintarProcesos,
+    volumen: pintarVolumen,
+    ventanas: pintarVentanas,
+    ia: pintarIA,
+    sesiones: pintarSesiones,
+    calendario: pintarCalendario,
+    correo: pintarCorreo
+  };
+
+  /* ---------------- clima ---------------- */
+  function pintarClima(c) {
+    if (c.error) { $("clima-icono").textContent = "⚠️"; $("clima-texto").textContent = c.error; return; }
+    $("clima-icono").textContent = c.icono;
+    $("clima-temp").textContent = c.temp + "°";
+    $("clima-texto").textContent = c.texto + " en " + c.ciudad + ", sensación " + c.sensacion + "°";
+    var h = "";
+    for (var i = 0; i < c.dias.length; i++) {
+      var p = c.dias[i].fecha.split("-"), f = new Date(+p[0], +p[1] - 1, +p[2]);
+      h += "<div><b>" + (i === 0 ? "Hoy" : mayus(DIAS[f.getDay()].slice(0, 3))) + "</b><span>" + c.dias[i].icono + "</span>" + c.dias[i].max + "° <em>" + c.dias[i].min + "°</em></div>";
+    }
+    $("dias").innerHTML = h;
+  }
+
+  /* ---------------- config ---------------- */
+  var config = {};
+  function aplicarTema(t) { document.documentElement.setAttribute("data-tema", t || "aura"); guardar("mipanel_tema", t || "aura"); }
+  aplicarTema(leer("mipanel_tema") || "aura");
+  function pintarSaludo() {
+    var h = new Date().getHours(), parte = h < 6 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches";
+    $("saludo").innerHTML = parte + (config.nombre ? ", <em>" + esc(config.nombre) + "</em>" : "");
+  }
+  function pintarConfig(c) {
+    config = c;
+    aplicarTema(c.tema); pintarSaludo();
+    if (!c.google_calendario) $("cal").innerHTML = '<div class="vacio"><b>Conecta tu Google Calendar</b><br>Hazlo en MiPanel Ajustes, en tu PC: sección Google e IA.</div>';
+    if (!c.google_correo) { $("mail").innerHTML = '<div class="vacio"><b>Conecta Gmail</b><br>Hazlo en MiPanel Ajustes, en tu PC: sección Google e IA.</div>'; $("mail-n").style.display = "none"; }
+    pintarAtajos(c.atajos);
+  }
+
+  /* ---------------- calendario ---------------- */
+  var eventos = null;
+  function pintarCalendario(d) {
+    if (!d.ok) { $("cal").innerHTML = '<div class="vacio">' + esc(d.motivo) + "</div>"; return; }
+    eventos = d.eventos; dibujarCalendario();
+  }
+  function dibujarCalendario() {
+    if (!eventos) return;
+    var ahora = Date.now() / 1000, h = "", diaPrev = "", hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    var lista = eventos.filter(function (e) { return e.fin > ahora; }).slice(0, 7);
+    if (!lista.length) { $("cal").innerHTML = '<div class="vacio">No tienes eventos en los próximos 7 días.</div>'; $("cal-extra").textContent = ""; return; }
+    for (var i = 0; i < lista.length; i++) {
+      var e = lista[i], ini = new Date(e.inicio * 1000), dd = new Date(ini); dd.setHours(0, 0, 0, 0);
+      var dif = Math.round((dd - hoy) / 86400000);
+      var nomDia = dif <= 0 ? "Hoy" : dif === 1 ? "Mañana" : mayus(DIAS[ini.getDay()]) + " " + ini.getDate();
+      if (nomDia !== diaPrev) { h += '<div class="dia-cal">' + nomDia + "</div>"; diaPrev = nomDia; }
+      var enCurso = e.inicio <= ahora && e.fin > ahora && !e.todo_dia;
+      var pronto = !enCurso && !e.todo_dia && e.inicio - ahora < 3600 && e.inicio > ahora;
+      var sub = enCurso ? "Ahora, termina " + hhmm(new Date(e.fin * 1000)) : pronto ? "En " + duracion(e.inicio - ahora) : (e.lugar || (e.todo_dia ? "Todo el día" : hhmm(ini) + " a " + hhmm(new Date(e.fin * 1000))));
+      h += '<button class="evento' + (enCurso || pronto ? " ahora" : "") + '" data-url="https://calendar.google.com/"><span class="hora-ev num">' + (e.todo_dia ? "Día" : hhmm(ini)) +
+        '</span><span class="barra-ev"></span><span class="txt"><div class="t">' + esc(e.titulo) + '</div><div class="s">' + esc(sub) + "</div></span></button>";
+    }
+    $("cal").innerHTML = h;
+    var prox = lista.filter(function (e) { return e.inicio > ahora && !e.todo_dia; })[0];
+    $("cal-extra").textContent = prox ? "Próximo en " + duracion(prox.inicio - ahora) : "";
+  }
+  setInterval(dibujarCalendario, 30000);
+
+  /* ---------------- correo ---------------- */
+  function pintarCorreo(d) {
+    if (!d.ok) { $("mail").innerHTML = '<div class="vacio">' + esc(d.motivo) + "</div>"; return; }
+    var n = $("mail-n"); n.style.display = d.sin_leer ? "" : "none"; n.textContent = d.sin_leer > 99 ? "99+" : d.sin_leer;
+    if (!d.mensajes.length) { $("mail").innerHTML = '<div class="vacio">No tienes correos sin leer.</div>'; return; }
+    var h = "", ahora = new Date();
+    for (var i = 0; i < Math.min(d.mensajes.length, 5); i++) {
+      var c = d.mensajes[i], f = c.cuando ? new Date(c.cuando * 1000) : null;
+      var cu = !f ? "" : f.toDateString() === ahora.toDateString() ? hhmm(f) : f.getDate() + " " + MESES[f.getMonth()].slice(0, 3);
+      var url = c.id ? "https://mail.google.com/mail/u/0/#search/rfc822msgid:" + encodeURIComponent(c.id.replace(/[<>]/g, "")) : "https://mail.google.com/";
+      h += '<button class="mail" data-url="' + esc(url) + '">' + insignia(c.de) + '<span class="txt"><div class="de">' + esc(c.de) + '</div><div class="as">' + esc(c.asunto) + '</div></span><span class="cu num">' + cu + "</span></button>";
+    }
+    $("mail").innerHTML = h;
+  }
+
+  /* ---------------- PC ---------------- */
+  function pintarEstado(s) {
+    medidor("g-cpu", s.cpu, pctTexto(s.cpu));
+    $("d-cpu").textContent = [s.cpu_ghz ? s.cpu_ghz + " GHz" : "", s.cpu_temp != null ? Math.round(s.cpu_temp) + " °C" : ""].filter(Boolean).join(", ");
+    medidor("g-ram", s.ram_pct, pctTexto(s.ram_pct));
+    $("d-ram").textContent = bytes(s.ram_usada) + " de " + bytes(s.ram_total);
+    medidor("g-gpu", s.gpu_carga, pctTexto(s.gpu_carga));
+    $("n-gpu").textContent = s.gpu_nombre || "Tarjeta gráfica";
+    $("d-gpu").textContent = s.gpu_carga == null && s.gpu_temp == null ? "Sin datos de la GPU" :
+      [s.gpu_temp != null ? Math.round(s.gpu_temp) + " °C" : "", s.gpu_mem ? bytes(s.gpu_mem[0]) + " de " + bytes(s.gpu_mem[1]) : ""].filter(Boolean).join(", ");
+    var d0 = s.discos[0];
+    if (d0) { medidor("g-disco", d0.pct, pctTexto(d0.pct)); $("n-disco").textContent = "Disco " + d0.nombre; $("d-disco").textContent = bytes(d0.total - d0.usado) + " libres"; }
+    $("red-baja").textContent = bytes(s.bajada) + "/s";
+    $("red-sube").textContent = bytes(s.subida) + "/s";
+    var h = "";
+    for (var i = 1; i < s.discos.length; i++) {
+      var d = s.discos[i], col = d.pct > 90 ? "var(--mal)" : d.pct > 75 ? "var(--ambar)" : "var(--lila)";
+      h += '<div class="disco"><div class="fila"><span>Disco ' + esc(d.nombre) + '</span><span class="sub num">' + bytes(d.total - d.usado) + ' libres</span></div><div class="barra"><i style="width:' + d.pct + "%;background:" + col + '"></i></div></div>';
+    }
+    $("discos").innerHTML = h;
+    $("encendido").textContent = s.equipo + ", encendido hace " + duracion(s.encendido) + (s.bateria ? ", batería " + s.bateria.pct + "%" : "");
+    pintarMusica(s.musica);
+  }
+  function pintarProcesos(d) {
+    var h = "", total = 0;
+    for (var i = 0; i < d.lista.length; i++) {
+      var p = d.lista[i]; total += p.cpu;
+      if (i < 5) h += '<div class="proc">' + insignia(p.app) + '<span class="n">' + esc(p.app) + (p.n > 1 ? "<small>×" + p.n + "</small>" : "") + '</span><span class="p num">' + p.cpu.toFixed(1) + "%</span></div>";
+    }
+    $("top").innerHTML = h || '<div class="vacio">Midiendo…</div>';
+  }
+
+  /* ---------------- música ---------------- */
+  var PLAY = '<span class="led"></span><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+  var PAUSA = '<span class="led"></span><svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+  var sonandoPrev = null;
+  function pintarMusica(mu) {
+    var hay = !!(mu && mu.titulo);
+    $("mm-titulo").textContent = hay ? mu.titulo : "Nada sonando";
+    $("mm-artista").textContent = hay ? (mu.artista || mu.app || "") : "Pon música en el PC";
+    var s = !!(mu && mu.sonando);
+    if (s !== sonandoPrev) { sonandoPrev = s; $("mm-play").innerHTML = s ? PAUSA : PLAY; }
+  }
+
+  /* ---------------- faders (volumen) ---------------- */
+  function Fader(el, vertical, alCambiar) {
+    el.className = "fader " + (vertical ? "v" : "h");
+    el.innerHTML = '<div class="riel"><div class="lleno"></div></div><div class="perilla"></div>';
+    var lleno = el.querySelector(".lleno"), perilla = el.querySelector(".perilla"), riel = el.querySelector(".riel");
+    var yo = { valor: 0, tocando: false, hasta: 0 };
+    function pintar(v) {
+      if (vertical) { lleno.style.height = v + "%"; perilla.style.bottom = "calc(6px + (100% - 12px) * " + v / 100 + ")"; }
+      else { lleno.style.width = v + "%"; perilla.style.left = "calc(6px + (100% - 12px) * " + v / 100 + ")"; }
+    }
+    var envioT = 0;
+    function desde(ev) {
+      var t = ev.touches ? ev.touches[0] : ev, r = riel.getBoundingClientRect();
+      var v = vertical ? (r.bottom - t.clientY) / r.height : (t.clientX - r.left) / r.width;
+      v = Math.round(Math.max(0, Math.min(1, v)) * 100);
+      if (v === yo.valor) return;
+      yo.valor = v; pintar(v); yo.hasta = Date.now() + 1500;
+      var ahora = Date.now();
+      if (ahora - envioT > 70) { envioT = ahora; alCambiar(v, false); }
+    }
+    function inicio(ev) { yo.tocando = true; desde(ev); ev.preventDefault(); }
+    function mueve(ev) { if (yo.tocando) { desde(ev); ev.preventDefault(); } }
+    function fin() { if (yo.tocando) { yo.tocando = false; alCambiar(yo.valor, true); vibrar(6); } }
+    el.addEventListener("touchstart", inicio, { passive: false });
+    el.addEventListener("touchmove", mueve, { passive: false });
+    el.addEventListener("touchend", fin);
+    el.addEventListener("mousedown", function (ev) { inicio(ev); var mm = function (e) { mueve(e); }, mu = function () { fin(); document.removeEventListener("mousemove", mm); document.removeEventListener("mouseup", mu); }; document.addEventListener("mousemove", mm); document.addEventListener("mouseup", mu); });
+    yo.poner = function (v, mudo) {
+      el.className = "fader " + (vertical ? "v" : "h") + (mudo ? " mudo" : "");
+      if (yo.tocando || Date.now() < yo.hasta) return;
+      yo.valor = v; pintar(v);
+    };
+    return yo;
+  }
+  var faderGeneral = Fader($("vol-fader"), true, function (v) { $("vol-num").textContent = v + "%"; enviar({ accion: "volumen", valor: v }); });
+  var volumen = null;
+  $("vol-mudo").onclick = function () { if (volumen) { vibrar(); enviar({ accion: "volumen", silencio: !volumen.silencio }); } };
+
+  var MUDO = '<span class="led"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg></span>';
+  var faderes = {}, firmaCanales = "";
+  function pintarVolumen(d) {
+    volumen = d;
+    if (!d.ok) { $("vol-num").textContent = "–"; $("v-volumen").innerHTML = '<div class="vacio">' + esc(d.motivo) + "</div>"; return; }
+    if (!faderGeneral.tocando && Date.now() > faderGeneral.hasta) $("vol-num").textContent = d.silencio ? "Silencio" : d.general + "%";
+    faderGeneral.poner(d.general, d.silencio);
+    $("vol-mudo").className = "tecla" + (d.silencio ? " encendida" : "");
+    // lista del mezclador: se reconstruye solo si cambian las apps
+    var firma = d.apps.map(function (a) { return a.pid + a.app; }).join("|");
+    var cont = $("v-volumen");
+    if (firma !== firmaCanales) {
+      firmaCanales = firma; faderes = {};
+      var h = '<div class="canal general"><div class="nom"><div>General</div><small class="num" id="mx-g">' + d.general + '%</small></div><div data-fader="g"></div><button class="tecla" data-mudo="g">' + MUDO + "</button></div>";
+      for (var i = 0; i < d.apps.length; i++) {
+        var a = d.apps[i];
+        h += '<div class="canal">' + insignia(a.app) + '<div class="nom"><div>' + esc(a.app) + '</div><small class="num" id="mx-' + a.pid + '">' + a.vol + '%</small></div><div data-fader="' + a.pid + '"></div><button class="tecla" data-mudo="' + a.pid + '">' + MUDO + "</button></div>";
+      }
+      if (!d.apps.length) h += '<div class="vacio">Ninguna app está usando el audio ahora.</div>';
+      cont.innerHTML = h;
+      var fs = cont.querySelectorAll("[data-fader]");
+      for (var k = 0; k < fs.length; k++) (function (el) {
+        var id = el.getAttribute("data-fader");
+        faderes[id] = Fader(el, false, function (v) {
+          var t = $("mx-" + id); if (t) t.textContent = v + "%";
+          enviar(id === "g" ? { accion: "volumen", valor: v } : { accion: "volumen", pid: +id, valor: v });
+        });
+      })(fs[k]);
+    }
+    if (faderes.g) { faderes.g.poner(d.general, d.silencio); if (!faderes.g.tocando && Date.now() > faderes.g.hasta) $("mx-g").textContent = d.silencio ? "Silencio" : d.general + "%"; }
+    var bg = cont.querySelector('[data-mudo="g"]'); if (bg) bg.className = "tecla" + (d.silencio ? " encendida" : "");
+    for (var j = 0; j < d.apps.length; j++) {
+      var ap = d.apps[j], f = faderes[ap.pid];
+      if (f) { f.poner(ap.vol, ap.silencio); if (!f.tocando && Date.now() > f.hasta) $("mx-" + ap.pid).textContent = ap.silencio ? "Silencio" : ap.vol + "%"; }
+      var b = cont.querySelector('[data-mudo="' + ap.pid + '"]'); if (b) b.className = "tecla" + (ap.silencio ? " encendida" : "");
+    }
+  }
+  $("v-volumen").addEventListener("click", function (e) {
+    var b = cerca(e.target, "[data-mudo]"); if (!b || !volumen) return;
+    vibrar(); var id = b.getAttribute("data-mudo");
+    if (id === "g") enviar({ accion: "volumen", silencio: !volumen.silencio });
+    else { var a = volumen.apps.filter(function (x) { return x.pid === +id; })[0]; if (a) enviar({ accion: "volumen", pid: a.pid, silencio: !a.silencio }); }
+  });
+
+  /* ---------------- IA ---------------- */
+  function ventanaIA(idG, idD, v, motivo) {
+    if (!v) { medidor(idG, null, "–"); $(idD).textContent = motivo || "Sin datos"; return; }
+    medidor(idG, v.pct, pctTexto(v.pct));
+    if (!v.reinicia) { $(idD).textContent = ""; return; }
+    var r = new Date(v.reinicia * 1000), falta = v.reinicia - Date.now() / 1000;
+    var cuando = falta > 86400 ? DIAS[r.getDay()].slice(0, 3) + " " + hhmm(r) : hhmm(r);
+    $(idD).textContent = cuando + " · en " + duracion(falta);
+  }
+  function pintarIA(d) {
+    var c = d.claude, x = d.codex;
+    if (c) { ventanaIA("g-c5", "d-c5", c.ok && c.sesion, c.motivo); ventanaIA("g-c7", "d-c7", c.ok && c.semanal, c.ok ? "" : " "); }
+    else { ventanaIA("g-c5", "d-c5", null, "Desactivado"); ventanaIA("g-c7", "d-c7", null, " "); }
+    if (x) { ventanaIA("g-x5", "d-x5", x.ok && x.sesion, x.motivo); ventanaIA("g-x7", "d-x7", x.ok && x.semanal, x.ok ? "" : " "); }
+    else { ventanaIA("g-x5", "d-x5", null, "Desactivado"); ventanaIA("g-x7", "d-x7", null, " "); }
+  }
+  var ESTADOS = { trabajando: "Trabajando", esperando: "Esperando tu respuesta", fallo: "Falló", inactiva: "Inactiva" };
+  function pintarSesiones(d) {
+    if (!d.ok) { $("sesiones").innerHTML = '<div class="vacio">No encontré Claude Code en este PC.</div>'; $("ses-resumen").textContent = ""; return; }
+    if (!d.lista.length) { $("sesiones").innerHTML = '<div class="vacio">No hay sesiones de Claude Code en las últimas 24 horas.</div>'; $("ses-resumen").textContent = ""; return; }
+    var cuenta = { trabajando: 0, esperando: 0, fallo: 0, inactiva: 0 }, h = "";
+    for (var i = 0; i < d.lista.length; i++) {
+      var s = d.lista[i]; cuenta[s.estado]++;
+      h += '<div class="sesion ' + s.estado + '"><span class="punto"></span><span class="txt"><div class="p">' + esc(s.proyecto) + '</div><div class="e">' + ESTADOS[s.estado] + '</div></span><span class="h num">' + hace(s.hace) + "</span></div>";
+    }
+    $("sesiones").innerHTML = h;
+    var partes = [];
+    if (cuenta.trabajando) partes.push(cuenta.trabajando + " trabajando");
+    if (cuenta.esperando) partes.push(cuenta.esperando + " esperando");
+    if (cuenta.fallo) partes.push(cuenta.fallo + " con error");
+    if (cuenta.inactiva) partes.push(cuenta.inactiva + " inactivas");
+    $("ses-resumen").textContent = partes.join(", ");
+  }
+
+  /* ---------------- control: segmentos ---------------- */
+  $("segmentos").addEventListener("click", function (e) {
+    var b = cerca(e.target, "[data-v]"); if (!b) return; vibrar(6);
+    var v = b.getAttribute("data-v"), bs = $("segmentos").children;
+    for (var i = 0; i < bs.length; i++) bs[i].className = bs[i] === b ? "activa" : "";
+    var vs = document.querySelectorAll(".vista");
+    for (i = 0; i < vs.length; i++) vs[i].className = "vista" + (vs[i].id === "v-" + v ? " activa" : "");
+    guardar("mipanel_vista", v);
+  });
+  (function () { var v = leer("mipanel_vista"); var b = document.querySelector('#segmentos [data-v="' + v + '"]'); if (b) b.click(); })();
+
+  /* ---------------- trackpad ---------------- */
+  (function () {
+    var pad = $("pad"), huella = $("huella");
+    var ult = null, dedosMax = 0, t0 = 0, movido = 0, mantenerT = null, arrastrando = false;
+    var accX = 0, accY = 0, rueda = 0, pendiente = false;
+    function vaciar() {
+      pendiente = false;
+      var dx = Math.round(accX), dy = Math.round(accY);
+      if (dx || dy) { accX -= dx; accY -= dy; enviar({ accion: "mover", dx: dx, dy: dy }); }
+      if (Math.abs(rueda) >= 1) { var r = Math.round(rueda); rueda -= r; enviar({ accion: "rueda", dy: r }); }
+    }
+    function programar() { if (!pendiente) { pendiente = true; (window.requestAnimationFrame || setTimeout)(vaciar, 16); } }
+    function centro(ts) { var x = 0, y = 0; for (var i = 0; i < ts.length; i++) { x += ts[i].clientX; y += ts[i].clientY; } return { x: x / ts.length, y: y / ts.length, n: ts.length }; }
+    function marcarHuella(t) { var r = pad.getBoundingClientRect(); huella.style.display = "block"; huella.style.left = (t.clientX - r.left) + "px"; huella.style.top = (t.clientY - r.top) + "px"; }
+    pad.addEventListener("touchstart", function (e) {
+      e.preventDefault();
+      if (e.touches.length === 1) { dedosMax = 1; t0 = Date.now(); movido = 0; }
+      dedosMax = Math.max(dedosMax, e.touches.length);
+      ult = centro(e.touches); marcarHuella(e.touches[0]);
+      clearTimeout(mantenerT);
+      if (e.touches.length === 1) mantenerT = setTimeout(function () {
+        if (movido < 6) { arrastrando = true; pad.className = "arrastrando"; vibrar(25); enviar({ accion: "clic", boton: "izq", tipo: "abajo" }); }
+      }, 450);
+    }, { passive: false });
+    pad.addEventListener("touchmove", function (e) {
+      e.preventDefault();
+      var c = centro(e.touches); marcarHuella(e.touches[0]);
+      if (!ult || c.n !== ult.n) { ult = c; return; }
+      var dx = c.x - ult.x, dy = c.y - ult.y; ult = c;
+      movido += Math.abs(dx) + Math.abs(dy);
+      if (movido > 6) clearTimeout(mantenerT);
+      if (c.n >= 2) { rueda += -dy * 4; }
+      else {
+        var vel = Math.sqrt(dx * dx + dy * dy), f = 1.6 * (1 + Math.min(vel / 9, 2.2));
+        accX += dx * f; accY += dy * f;
+      }
+      programar();
+    }, { passive: false });
+    pad.addEventListener("touchend", function (e) {
+      e.preventDefault();
+      if (e.touches.length) { ult = centro(e.touches); return; }
+      clearTimeout(mantenerT); huella.style.display = "none"; ult = null;
+      if (arrastrando) { arrastrando = false; pad.className = ""; enviar({ accion: "clic", boton: "izq", tipo: "arriba" }); return; }
+      if (movido < 8 && Date.now() - t0 < 260) { vibrar(8); enviar({ accion: "clic", boton: dedosMax >= 2 ? "der" : "izq" }); }
+    }, { passive: false });
+    document.querySelector(".clics").addEventListener("click", function (e) {
+      var b = cerca(e.target, "[data-clic]"); if (b) { vibrar(); enviar({ accion: "clic", boton: b.getAttribute("data-clic") }); }
+    });
+    var sc = $("scroll"), sy = null, sx = null;
+    sc.addEventListener("touchstart", function (e) { e.preventDefault(); sy = e.touches[0].clientY; sx = e.touches[0].clientX; }, { passive: false });
+    sc.addEventListener("touchmove", function (e) {
+      e.preventDefault(); var t = e.touches[0];
+      var vertical = sc.offsetHeight > sc.offsetWidth;
+      var d = vertical ? (sy - t.clientY) : (t.clientX - sx);
+      sy = t.clientY; sx = t.clientX; rueda += d * 5; programar();
+    }, { passive: false });
+  })();
+
+  /* ---------------- teclado ---------------- */
+  (function () {
+    var entrada = $("entrada"), previo = "";
+    entrada.addEventListener("input", function () {
+      var v = entrada.value, i = 0;
+      while (i < v.length && i < previo.length && v[i] === previo[i]) i++;
+      var borrar = previo.length - i, nuevo = v.slice(i);
+      for (var k = 0; k < borrar; k++) enviar({ accion: "tecla", valor: "retroceso" });
+      if (nuevo) enviar({ accion: "escribir", texto: nuevo });
+      previo = v;
+      if (v.length > 60) { entrada.value = ""; previo = ""; }
+    });
+    entrada.addEventListener("keydown", function (e) {
+      if (e.keyCode === 13) { e.preventDefault(); enviar({ accion: "tecla", valor: "enter" }); entrada.value = ""; previo = ""; }
+      else if (e.keyCode === 8 && !entrada.value) { enviar({ accion: "tecla", valor: "retroceso" }); }
+    });
+    var R = [["Esc", "esc"], ["Tab", "tab"], ["Borrar", "retroceso"], ["Supr", "supr"],
+      ["↑", "arriba", 1], ["↓", "abajo", 1], ["←", "izquierda", 1], ["→", "derecha", 1],
+      ["Inicio", "inicio"], ["Fin", "fin"], ["Espacio", "espacio"], ["Win", "win"],
+      ["Copiar", "ctrl+c"], ["Pegar", "ctrl+v"], ["Cortar", "ctrl+x"], ["Todo", "ctrl+a"],
+      ["Deshacer", "ctrl+z"], ["Rehacer", "ctrl+y"], ["Guardar", "ctrl+s"], ["Buscar", "ctrl+f"],
+      ["Alt+Tab", "alt+tab"], ["Cerrar", "alt+f4"], ["Nueva pestaña", "ctrl+t"], ["F5", "f5"]];
+    var h = "";
+    for (var i = 0; i < R.length; i++) h += '<button class="tecla' + (R[i][2] ? " flecha" : "") + '" data-tecla="' + R[i][1] + '"><span class="led"></span>' + R[i][0] + "</button>";
+    $("rapidas").innerHTML = h;
+  })();
+
+  /* ---------------- ventanas ---------------- */
+  var I_MIN = '<span class="led"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg></span>';
+  var I_MAX = '<span class="led"></span><span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></span>';
+  var I_X = '<span class="led"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>';
+  var firmaVent = "", armadaV = null;
+  function pintarVentanas(d) {
+    var firma = JSON.stringify(d.lista);
+    if (firma === firmaVent) return; firmaVent = firma;
+    if (!d.lista.length) { $("v-ventanas").innerHTML = '<div class="vacio">No hay ventanas abiertas.</div>'; return; }
+    var h = "";
+    for (var i = 0; i < d.lista.length; i++) {
+      var v = d.lista[i];
+      h += '<div class="ventana' + (v.activa ? " activa" : "") + (v.min ? " min" : "") + '"><button class="abrir" data-hwnd="' + v.id + '" data-op="activar">' + insignia(v.app) +
+        '<span class="txt"><div class="t">' + esc(v.titulo) + '</div><div class="a">' + esc(v.app) + (v.min ? ", minimizada" : v.activa ? ", en uso" : "") + "</div></span></button>" +
+        '<button class="tecla acc" data-hwnd="' + v.id + '" data-op="minimizar" aria-label="Minimizar">' + I_MIN + "</button>" +
+        '<button class="tecla acc" data-hwnd="' + v.id + '" data-op="maximizar" aria-label="Maximizar">' + I_MAX + "</button>" +
+        '<button class="tecla acc" data-hwnd="' + v.id + '" data-op="cerrar" aria-label="Cerrar">' + I_X + "</button></div>";
+    }
+    $("v-ventanas").innerHTML = h;
+  }
+  $("v-ventanas").addEventListener("click", function (e) {
+    var b = cerca(e.target, "[data-op]"); if (!b) return;
+    var op = b.getAttribute("data-op"), hwnd = +b.getAttribute("data-hwnd");
+    if (op === "cerrar" && armadaV !== b) {
+      vibrar([10, 40, 10]); if (armadaV) armadaV.className = "tecla acc";
+      armadaV = b; b.className = "tecla acc armada"; avisar("Toca la X otra vez para cerrar la ventana");
+      setTimeout(function () { if (armadaV === b) { b.className = "tecla acc"; armadaV = null; } }, 3000);
+      return;
+    }
+    armadaV = null; vibrar();
+    enviar({ accion: "ventana", hwnd: hwnd, op: op }, function (ok, t) { conAviso(ok, t); });
+  });
+
+  /* ---------------- atajos ---------------- */
+  var atajos = [], grupoActual = leer("mipanel_grupo"), armadaT = null;
+  function grupos() {
+    var lista = [], color = {};
+    for (var i = 0; i < atajos.length; i++) { var g = atajos[i].grupo || "Atajos"; if (lista.indexOf(g) < 0) { lista.push(g); color[g] = COLORES[(lista.length - 1) % COLORES.length]; } }
+    return { lista: lista, color: color };
+  }
+  function pintarAtajos(lista) {
+    atajos = lista || []; var G = grupos();
+    if (G.lista.indexOf(grupoActual) < 0) grupoActual = G.lista[0] || "";
+    var h = "";
+    for (var i = 0; i < G.lista.length; i++) {
+      var n = atajos.filter(function (a) { return (a.grupo || "Atajos") === G.lista[i]; }).length;
+      h += '<button class="tecla grupo' + (G.lista[i] === grupoActual ? " activa" : "") + '" style="--c:' + G.color[G.lista[i]] + '" data-g="' + esc(G.lista[i]) + '"><span class="led"></span><i></i><span>' + esc(G.lista[i]) + "</span><small>" + n + "</small></button>";
+    }
+    $("grupos").innerHTML = h; $("grupos").style.display = G.lista.length > 1 ? "" : "none";
+    pintarTeclas();
+  }
+  $("grupos").addEventListener("click", function (e) {
+    var b = cerca(e.target, "[data-g]"); if (!b) return;
+    vibrar(6); grupoActual = b.getAttribute("data-g"); guardar("mipanel_grupo", grupoActual);
+    var bs = $("grupos").children; for (var i = 0; i < bs.length; i++) bs[i].className = "tecla grupo" + (bs[i] === b ? " activa" : "");
+    pintarTeclas();
+  });
+  function pintarTeclas() {
+    var G = grupos(), h = "";
+    if (!atajos.length) { $("teclas").innerHTML = '<div class="vacio">Todavía no hay atajos. Agrégalos en config.json, en el PC.</div>'; return; }
+    for (var i = 0; i < atajos.length; i++) {
+      var a = atajos[i], g = a.grupo || "Atajos"; if (g !== grupoActual) continue;
+      h += '<button class="tecla atajo" style="--c:' + (a.color || G.color[g]) + '" data-i="' + i + '"><span class="led"></span><span class="ic2">' + esc(a.icono) + '</span><span class="nom">' + esc(a.nombre) + "</span></button>";
+    }
+    $("teclas").innerHTML = h;
+  }
+  function estadoTecla(b, clase, ms) {
+    b.className = "tecla atajo" + (clase ? " " + clase : "");
+    if (ms) setTimeout(function () { if (b.className.indexOf(clase) >= 0) b.className = "tecla atajo"; }, ms);
+  }
+  $("teclas").addEventListener("click", function (e) {
+    var b = cerca(e.target, "[data-i]"); if (!b) return;
+    var i = +b.getAttribute("data-i"), a = atajos[i], nom = b.querySelector(".nom");
+    if (a.confirmar && b.className.indexOf("armada") < 0) {
+      vibrar([10, 40, 10]); b.className = "tecla atajo armada"; nom.textContent = "Toca otra vez";
+      clearTimeout(armadaT); armadaT = setTimeout(function () { estadoTecla(b, ""); nom.textContent = a.nombre; }, 3000);
+      return;
+    }
+    clearTimeout(armadaT); nom.textContent = a.nombre; vibrar();
+    estadoTecla(b, "enviando");
+    enviar({ accion: "atajo", indice: i }, function (ok, texto) {
+      if (ok) estadoTecla(b, "ok", 700);
+      else { estadoTecla(b, "error", 1200); avisar((texto || "No se pudo ejecutar") + "."); }
+    });
+  });
+
+  conectar();
+})();
+</script>
+</body>
+</html>

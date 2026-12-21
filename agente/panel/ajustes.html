@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f0e12">
+<title>MiPanel Ajustes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='2' y='2' width='44' height='44' rx='10' fill='%23161A22'/%3E%3Crect x='7' y='15' width='34' height='18' rx='3' fill='%23FFB547'/%3E%3Cpath fill='%23161A22' d='M11 19h8v10h-8zM21 19h8v4h-8zM21 25h8v4h-8zM31 19h6v10h-6z'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --chasis: #1b1c20; --barra: #17181b; --modulo: #232529; --modulo-2: #2a2c31; --luz: rgba(255,255,255,.05);
+    --tecla-a: #35373e; --tecla-b: #2a2c32; --falda: #121316;
+    --texto: #eceae5; --suave: #959aa4; --tenue: #61656e; --linea: rgba(255,255,255,.07);
+    --ambar: #f2b53a; --bien: #6edc9a; --mal: #ff6b6b; --azul: #5fb4ff;
+    --r-mod: 16px; --r-tecla: 13px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: var(--chasis); color: var(--texto); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: grid; grid-template-rows: 56px 1fr; grid-template-columns: 210px 1fr; overflow: hidden; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  svg { display: block; }
+  :focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+  /* ---------- tecla ---------- */
+  .tecla { position: relative; border: 0; border-radius: var(--r-tecla); color: var(--texto);
+    background: linear-gradient(180deg, var(--tecla-a), var(--tecla-b));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 3px 0 var(--falda), 0 6px 12px rgba(0,0,0,.28);
+    transition: transform .07s, box-shadow .07s; --c: var(--ambar); }
+  .tecla:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 1px 0 var(--falda); }
+  .tecla:disabled { opacity: .45; cursor: default; transform: none; }
+  .led { position: absolute; top: 7px; left: 50%; width: 20px; height: 3px; margin-left: -10px; border-radius: 2px; background: var(--c); opacity: .35; }
+  .boton { height: 36px; padding: 0 16px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+  .boton .led { display: none; }
+  .boton.principal { background: linear-gradient(180deg, #f6c75c, var(--ambar)); color: #241a05; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 3px 0 #9c7320, 0 6px 12px rgba(0,0,0,.28); }
+  .boton.peligro { color: var(--mal); }
+  .boton svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- barra superior ---------- */
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 0 18px; background: var(--barra); border-bottom: 1px solid var(--linea); }
+  .marca { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -.01em; }
+  .marca svg { width: 26px; height: 26px; }
+  .estado { color: var(--suave); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .estado i { width: 7px; height: 7px; border-radius: 50%; background: var(--tenue); }
+  .estado.ok i { background: var(--bien); box-shadow: 0 0 6px var(--bien); }
+  .espacio { flex: 1; }
+  #pendiente { color: var(--ambar); font-size: 13px; display: none; }
+  .sucio #pendiente { display: inline; }
+  #guardar:disabled { background: linear-gradient(180deg, var(--tecla-a), var(--tecla-b)); color: var(--tenue); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 3px 0 var(--falda); }
+
+  /* ---------- menú lateral ---------- */
+  aside { background: var(--barra); border-right: 1px solid var(--linea); padding: 14px 10px; display: flex; flex-direction: column; gap: 4px; }
+  aside button { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border: 0; background: none; border-radius: 10px; color: var(--suave); font-weight: 600; text-align: left; }
+  aside button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  aside button:hover { background: rgba(255,255,255,.035); color: var(--texto); }
+  aside button.activa { background: var(--modulo); color: var(--texto); box-shadow: inset 0 1px 0 var(--luz); }
+  aside .pie { margin-top: auto; font-size: 12px; color: var(--tenue); padding: 0 12px; line-height: 1.5; word-break: break-all; }
+
+  main { overflow: hidden; position: relative; }
+  .seccion { display: none; height: 100%; overflow-y: auto; padding: 24px 28px 40px; }
+  .seccion.activa { display: block; }
+  h1 { font-size: 22px; font-weight: 700; letter-spacing: -.015em; }
+  .intro { color: var(--suave); margin: 4px 0 20px; max-width: 640px; }
+
+  /* ---------- atajos ---------- */
+  #s-atajos.activa { display: grid; grid-template-columns: 1fr 360px; padding: 0; overflow: hidden; }
+  .lienzo { overflow-y: auto; padding: 24px 28px 40px; }
+  .grupos { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .grupo { height: 36px; padding: 0 14px 0 12px; display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--suave); border-radius: 999px; }
+  .grupo .led { display: none; }
+  .grupo i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); opacity: .45; }
+  .grupo small { color: var(--tenue); font-weight: 500; font-size: 12px; }
+  .grupo.activa { color: var(--texto); }
+  .grupo.activa i { opacity: 1; box-shadow: 0 0 8px var(--c); }
+  .grupo.destino { box-shadow: 0 0 0 2px var(--ambar), 0 3px 0 var(--falda); }
+  .grupo-nuevo { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px dashed rgba(255,255,255,.18); background: none; color: var(--suave); font-weight: 600; }
+  .grupo-nuevo:hover { color: var(--texto); border-color: rgba(255,255,255,.35); }
+  .acciones-grupo { display: flex; gap: 14px; margin: 4px 0 18px; font-size: 13px; }
+  .enlace { background: none; border: 0; color: var(--suave); padding: 2px 0; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.2); }
+  .enlace:hover { color: var(--texto); }
+  .enlace.peligro:hover { color: var(--mal); }
+  .teclas { display: grid; gap: 16px 14px; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .atajo { height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 14px 6px 8px; }
+  .atajo .ic { font-size: 28px; line-height: 1; }
+  .atajo .nom { font-size: 12.5px; font-weight: 600; line-height: 1.15; text-align: center; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .atajo.elegida { box-shadow: 0 0 0 2px var(--ambar), inset 0 1px 0 rgba(255,255,255,.09), 0 3px 0 var(--falda), 0 6px 12px rgba(0,0,0,.28); }
+  .atajo.elegida .led { opacity: 1; box-shadow: 0 0 8px var(--c); }
+  .atajo.arrastrando { opacity: .35; }
+  .atajo.antes { box-shadow: -4px 0 0 -1px var(--ambar), inset 0 1px 0 rgba(255,255,255,.09), 0 3px 0 var(--falda); }
+  .atajo .aviso-t { position: absolute; top: 6px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--mal); }
+  .nuevo { height: 96px; border-radius: var(--r-tecla); border: 1.5px dashed rgba(255,255,255,.16); background: none; color: var(--suave);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-weight: 600; font-size: 13px; }
+  .nuevo span { font-size: 26px; line-height: 1; font-weight: 300; }
+  .nuevo:hover { color: var(--texto); border-color: rgba(255,255,255,.32); }
+  .consejo { color: var(--tenue); font-size: 12.5px; margin-top: 18px; }
+
+  /* ---------- editor ---------- */
+  .editor { background: var(--barra); border-left: 1px solid var(--linea); overflow-y: auto; padding: 22px 20px 30px; }
+  .editor .vacio { color: var(--suave); text-align: center; margin-top: 30%; padding: 0 20px; }
+  .editor h2 { font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+  .editor h2 .ic { font-size: 22px; }
+  .campo { margin-bottom: 16px; }
+  .campo > label, .campo > .rot { display: block; font-size: 12.5px; color: var(--suave); font-weight: 600; margin-bottom: 6px; }
+  .campo .ayuda { font-size: 12px; color: var(--tenue); margin-top: 6px; line-height: 1.45; }
+  .campo .ayuda.mal { color: var(--mal); }
+  .entrada { width: 100%; height: 38px; border-radius: 10px; border: 0; padding: 0 12px; background: rgba(0,0,0,.32);
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.04); outline: none; }
+  .entrada:focus { box-shadow: inset 0 1px 3px rgba(0,0,0,.4), 0 0 0 2px var(--ambar); }
+  textarea.entrada { height: 84px; padding: 10px 12px; resize: vertical; }
+  select.entrada { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--suave) 50%), linear-gradient(135deg, var(--suave) 50%, transparent 50%);
+    background-position: calc(100% - 16px) 16px, calc(100% - 11px) 16px; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 30px; }
+  select.entrada option { background: #232529; }
+  .fila-campos { display: flex; gap: 10px; }
+  .fila-campos > * { flex: 1; min-width: 0; }
+  .icono-fila { display: flex; gap: 10px; }
+  .icono-fila .entrada { width: 64px; text-align: center; font-size: 20px; flex: none; }
+  .emojis { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; margin-top: 8px; background: rgba(0,0,0,.2); border-radius: 10px; padding: 6px; }
+  .emojis button { border: 0; background: none; font-size: 17px; height: 28px; border-radius: 6px; }
+  .emojis button:hover { background: rgba(255,255,255,.08); }
+  .tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tipos button { height: 50px; border-radius: 11px; border: 0; background: rgba(0,0,0,.25); color: var(--suave); text-align: left; padding: 0 10px; display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 13px; line-height: 1.2; }
+  .tipos button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .tipos button:hover { color: var(--texto); }
+  .tipos button.activa { background: linear-gradient(180deg, var(--tecla-a), var(--tecla-b)); color: var(--texto); box-shadow: inset 0 0 0 1px rgba(242,181,58,.6), 0 2px 0 var(--falda); }
+  .buscador { position: relative; }
+  .resultados { position: absolute; left: 0; right: 0; top: 42px; z-index: 5; background: #2a2c31; border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.06);
+    max-height: 240px; overflow-y: auto; padding: 4px; display: none; }
+  .resultados.ver { display: block; }
+  .resultados button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 7px; }
+  .resultados button:hover, .resultados button.foco { background: rgba(255,255,255,.07); }
+  .resultados .nada { color: var(--suave); padding: 8px 10px; font-size: 13px; }
+  .grabador { min-height: 52px; border-radius: 11px; background: rgba(0,0,0,.32); box-shadow: inset 0 1px 3px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; gap: 6px;
+    flex-wrap: wrap; padding: 8px; cursor: pointer; color: var(--suave); font-size: 13px; outline: none; text-align: center; }
+  .grabador.grabando { box-shadow: inset 0 1px 3px rgba(0,0,0,.4), 0 0 0 2px var(--mal); color: var(--texto); }
+  .grabador kbd { font: 600 13px system-ui, sans-serif; padding: 5px 9px; border-radius: 7px; color: var(--texto);
+    background: linear-gradient(180deg, var(--tecla-a), var(--tecla-b)); box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 2px 0 var(--falda); }
+  .grabador .mas { color: var(--tenue); }
+  .colores { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .colores button { width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--c); box-shadow: inset 0 0 0 2px rgba(0,0,0,.25); }
+  .colores button.activa { box-shadow: 0 0 0 2px var(--chasis), 0 0 0 4px var(--c); }
+  .colores .auto { width: auto; padding: 0 10px; border-radius: 999px; background: rgba(0,0,0,.3); color: var(--suave); font-size: 12px; font-weight: 600; height: 26px; }
+  .colores .auto.activa { color: var(--texto); box-shadow: inset 0 0 0 1px rgba(242,181,58,.6); }
+  .colores input[type=color] { width: 30px; height: 28px; border: 0; background: none; padding: 0; }
+  .interruptor, .campo > label.interruptor { display: flex; align-items: center; gap: 12px; cursor: pointer; margin-bottom: 0; font-size: 14px; color: var(--texto); font-weight: 400; }
+  .interruptor input { display: none; }
+  .interruptor .riel { width: 40px; height: 22px; border-radius: 999px; background: rgba(0,0,0,.4); position: relative; flex: none; transition: background .15s; }
+  .interruptor .riel:after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #8f929b; transition: transform .15s, background .15s; }
+  .interruptor input:checked + .riel { background: rgba(242,181,58,.35); }
+  .interruptor input:checked + .riel:after { transform: translateX(18px); background: var(--ambar); }
+  .interruptor .t { font-weight: 600; }
+  .interruptor .d { font-size: 12.5px; color: var(--suave); }
+  .pie-editor { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--linea); }
+
+  /* ---------- general y cuentas ---------- */
+  .tarjetas { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); max-width: 1000px; }
+  .tarjeta { background: var(--modulo); border-radius: var(--r-mod); padding: 18px; box-shadow: inset 0 1px 0 var(--luz); }
+  .tarjeta h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .tarjeta .desc { color: var(--suave); font-size: 13px; margin-bottom: 16px; }
+  .tarjeta a { color: var(--azul); }
+  .pin-fila { display: flex; gap: 8px; }
+  .pin-fila .entrada { font-size: 20px; letter-spacing: .3em; text-align: center; font-variant-numeric: tabular-nums; }
+  .direcciones { display: flex; flex-direction: column; gap: 6px; }
+  .direcciones code { background: rgba(0,0,0,.3); border-radius: 8px; padding: 7px 10px; font: 13px ui-monospace, Consolas, monospace; user-select: all; }
+  ol.pasos { padding-left: 18px; color: var(--suave); font-size: 13px; margin-bottom: 14px; }
+  ol.pasos li { margin-bottom: 4px; }
+  ol.pasos b { color: var(--texto); font-weight: 600; }
+  .ojo { position: relative; }
+  .ojo .entrada { padding-right: 70px; }
+  .ojo button { position: absolute; right: 6px; top: 6px; height: 26px; border: 0; border-radius: 7px; background: rgba(255,255,255,.06); color: var(--suave); font-size: 12px; padding: 0 9px; }
+
+  /* ---------- avisos y diálogos ---------- */
+  #aviso { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none; transition: .2s;
+    background: #1a2a21; color: #d4f7e2; box-shadow: inset 0 0 0 1px rgba(110,220,154,.5), 0 10px 30px rgba(0,0,0,.45); padding: 11px 18px; border-radius: 12px; z-index: 30; max-width: 70vw; }
+  #aviso.ver { opacity: 1; transform: translateX(-50%); }
+  #aviso.mal { background: #2c1c1c; color: #ffd9d9; box-shadow: inset 0 0 0 1px rgba(255,107,107,.5), 0 10px 30px rgba(0,0,0,.45); }
+  #dialogo { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 20; }
+  #dialogo.ver { display: flex; }
+  #dialogo .caja { width: 400px; max-width: 92vw; background: var(--modulo); border-radius: 18px; padding: 22px; box-shadow: inset 0 1px 0 var(--luz), 0 20px 50px rgba(0,0,0,.5); }
+  #dialogo h3 { font-size: 17px; margin-bottom: 6px; }
+  #dialogo p { color: var(--suave); margin-bottom: 16px; }
+  #dialogo .entrada { margin-bottom: 16px; }
+  #dialogo .botones { display: flex; justify-content: flex-end; gap: 8px; }
+  #carga { position: fixed; inset: 0; background: var(--chasis); display: flex; align-items: center; justify-content: center; color: var(--suave); z-index: 40; flex-direction: column; gap: 12px; text-align: center; padding: 20px; }
+  #carga b { color: var(--texto); font-size: 16px; }
+
+  @media (max-width: 900px) {
+    body { grid-template-columns: 64px 1fr; }
+    aside button span, aside .pie { display: none; }
+    #s-atajos.activa { grid-template-columns: 1fr 320px; }
+  }
+
+  /* ================= estilo vidrio (igual que el panel del celular) ================= */
+  @font-face { font-family: "Urbanist"; src: url(/fuentes/urbanist-latin-400-normal.woff2) format("woff2"); font-weight: 400; }
+  @font-face { font-family: "Urbanist"; src: url(/fuentes/urbanist-latin-500-normal.woff2) format("woff2"); font-weight: 500; }
+  @font-face { font-family: "Urbanist"; src: url(/fuentes/urbanist-latin-600-normal.woff2) format("woff2"); font-weight: 600; }
+  @font-face { font-family: "Urbanist"; src: url(/fuentes/urbanist-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+  @font-face { font-family: "Instrument Serif"; src: url(/fuentes/instrument-serif-latin-400-italic.woff2) format("woff2"); font-style: italic; }
+  :root, [data-tema="aura"] { --a1: #ff3c75; --a2: #d6aaff; --aura1: rgba(255,60,117,.45); --aura2: rgba(150,90,255,.35); --fondo: #0f0e12; }
+  [data-tema="bosque"] { --a1: #8cf5a8; --a2: #3fd08c; --aura1: rgba(46,160,104,.45); --aura2: rgba(10,70,48,.6); --fondo: #0b100e; }
+  [data-tema="electrico"] { --a1: #4a6dff; --a2: #9fb4ff; --aura1: rgba(37,72,255,.5); --aura2: rgba(120,40,255,.3); --fondo: #0b0c12; }
+  [data-tema="calido"] { --a1: #ff7a45; --a2: #f6c7a1; --aura1: rgba(226,85,42,.45); --aura2: rgba(111,168,159,.35); --fondo: #110e0c; }
+  :root { --texto: #f6f4f1; --suave: rgba(246,244,241,.62); --tenue: rgba(246,244,241,.4); --linea: rgba(255,255,255,.08);
+    --ambar: var(--a1); --modulo: rgba(255,255,255,.06); --barra: rgba(14,14,17,.55); --r-mod: 24px; }
+  body { font-family: "Urbanist", system-ui, "Segoe UI", sans-serif; background: var(--fondo); position: relative; }
+  body:before { content: ""; position: fixed; inset: -20%; z-index: -2; pointer-events: none; filter: blur(40px);
+    background: radial-gradient(35% 35% at 15% 10%, var(--aura1), transparent 70%), radial-gradient(40% 40% at 90% 95%, var(--aura2), transparent 70%); }
+  body:after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+    background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.2px); background-size: 18px 18px; }
+  header, aside, .editor { background: var(--barra); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+  h1 { font-weight: 600; font-size: 26px; letter-spacing: -.02em; }
+  .tecla { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.13), inset 0 1px 0 rgba(255,255,255,.12); border-radius: 14px; }
+  .tecla:active { transform: scale(.96); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+  .boton { border-radius: 999px; height: 38px; padding: 0 18px; }
+  .boton.principal { background: #f6f4f1; color: #121214; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+  #guardar:disabled { background: rgba(255,255,255,.06); color: var(--tenue); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .tarjeta, .tipos button, .resultados, #dialogo .caja { background: rgba(255,255,255,.06); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 1px 0 rgba(255,255,255,.1); border-radius: 22px; }
+  .resultados { background: rgba(30,30,36,.92); border-radius: 16px; }
+  #dialogo .caja { background: rgba(28,28,34,.9); border-radius: 26px; }
+  .tipos button { border-radius: 16px; }
+  .tipos button.activa { background: #f6f4f1; color: #121214; box-shadow: none; }
+  .entrada { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); border-radius: 12px; }
+  .entrada:focus { box-shadow: inset 0 0 0 1.5px var(--a1); }
+  aside button.activa { background: #f6f4f1; color: #121214; box-shadow: none; }
+  aside button { border-radius: 999px; }
+  .grupo { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+  .grupo.activa { background: #f6f4f1; color: #121214; box-shadow: none; }
+  .grupo.activa small { color: rgba(18,18,20,.5); }
+  .atajo { height: 112px; border-radius: 20px; background: rgba(255,255,255,.06); gap: 10px; }
+  .atajo .ic { width: 52px; height: 52px; border-radius: 17px; display: flex; align-items: center; justify-content: center; font-size: 26px;
+    background: color-mix(in srgb, var(--c) 16%, rgba(255,255,255,.04)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent); }
+  .atajo .led { display: none; }
+  .atajo.elegida { box-shadow: inset 0 0 0 2px var(--a1), 0 0 26px -8px var(--a1); }
+  .nuevo { height: 112px; border-radius: 20px; }
+  .grabador kbd { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+  .interruptor input:checked + .riel { background: color-mix(in srgb, var(--a1) 40%, transparent); }
+  .interruptor input:checked + .riel:after { background: var(--a1); }
+  .colores .auto.activa { box-shadow: inset 0 0 0 1.5px var(--a1); }
+  .direcciones code { border-radius: 10px; }
+  .temas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .temas button { border: 0; border-radius: 18px; height: 96px; padding: 10px; text-align: left; display: flex; flex-direction: column; justify-content: flex-end;
+    color: #fff; font-weight: 600; font-size: 13px; position: relative; overflow: hidden; background: #111;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+  .temas button span { position: relative; }
+  .temas button small { display: block; font-weight: 500; opacity: .7; font-size: 11.5px; }
+  .temas button:before { content: ""; position: absolute; inset: 0; background: var(--muestra); filter: blur(6px); }
+  .temas button.activa { box-shadow: 0 0 0 2px #f6f4f1; }
+  .saludo-prev { font-size: 15px; color: var(--suave); margin-top: 6px; }
+  .saludo-prev em { font-family: "Instrument Serif", Georgia, serif; font-size: 1.3em; color: var(--texto); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="marca">
+    <svg viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="10" fill="#232529"/><rect x="7" y="15" width="34" height="18" rx="3" fill="#f2b53a"/><path fill="#232529" d="M11 19h8v10h-8zM21 19h8v4h-8zM21 25h8v4h-8zM31 19h6v10h-6z"/></svg>
+    MiPanel Ajustes
+  </div>
+  <div class="estado" id="estado"><i></i><span>Conectando…</span></div>
+  <div class="espacio"></div>
+  <span id="pendiente">Cambios sin guardar</span>
+  <button class="tecla boton" id="descartar" disabled><span class="led"></span>Descartar</button>
+  <button class="tecla boton principal" id="guardar" disabled><span class="led"></span>Guardar</button>
+</header>
+
+<aside>
+  <button data-s="atajos" class="activa"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Atajos</span></button>
+  <button data-s="general"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>General</span></button>
+  <button data-s="cuentas"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Google e IA</span></button>
+  <div class="pie" id="ruta"></div>
+</aside>
+
+<main>
+  <!-- ================= ATAJOS ================= -->
+  <section class="seccion activa" id="s-atajos">
+    <div class="lienzo">
+      <h1>Atajos</h1>
+      <p class="intro">Así se ven en el celular. Haz clic en una tecla para editarla y arrástrala para cambiarla de lugar o soltarla sobre otro grupo.</p>
+      <div class="grupos" id="grupos"></div>
+      <div class="acciones-grupo" id="acc-grupo">
+        <button class="enlace" id="renombrar-grupo">Renombrar grupo</button>
+        <button class="enlace" id="mover-izq">Mover a la izquierda</button>
+        <button class="enlace" id="mover-der">Mover a la derecha</button>
+        <button class="enlace peligro" id="borrar-grupo">Eliminar grupo</button>
+      </div>
+      <div class="teclas" id="teclas"></div>
+      <p class="consejo">Atajo de teclado: Ctrl+S guarda los cambios.</p>
+    </div>
+    <div class="editor" id="editor"></div>
+  </section>
+
+  <!-- ================= GENERAL ================= -->
+  <section class="seccion" id="s-general">
+    <h1>General</h1>
+    <p class="intro">Conexión con el celular, clima y sensores.</p>
+    <div class="tarjetas">
+      <div class="tarjeta">
+        <h3>Conexión</h3>
+        <p class="desc">El celular necesita este PIN para conectarse. Con él se puede controlar todo el PC, así que usa uno que solo tú conozcas.</p>
+        <div class="campo"><label for="g-pin">PIN</label>
+          <div class="pin-fila"><input class="entrada" id="g-pin" maxlength="6" inputmode="numeric" autocomplete="off">
+          <button class="tecla boton" id="pin-azar" style="flex:none"><span class="led"></span>Generar otro</button></div>
+          <div class="ayuda">Al cambiarlo, el celular te pedirá el PIN nuevo.</div></div>
+        <div class="campo"><label for="g-puerto">Puerto</label><input class="entrada" id="g-puerto" inputmode="numeric" style="width:120px">
+          <div class="ayuda">Cámbialo solo si otro programa usa el 8780. Después hay que reiniciar MiPanel.</div></div>
+        <div class="campo"><span class="rot">Direcciones para abrir el panel en el celular</span><div class="direcciones" id="g-ips"></div></div>
+      </div>
+      <div class="tarjeta" style="grid-column: 1 / -1">
+        <h3>Apariencia</h3>
+        <p class="desc">El color del panel en el celular. Cada tema toma el aura de una de tus referencias.</p>
+        <div class="temas" id="g-temas">
+          <button data-tema="aura" style="--muestra: radial-gradient(70% 80% at 20% 20%, #ff3c75, transparent 70%), radial-gradient(70% 80% at 90% 90%, #9a5aff, transparent 70%), #0f0e12"><span>Aura<small>Rosa y lila</small></span></button>
+          <button data-tema="bosque" style="--muestra: radial-gradient(70% 80% at 20% 20%, #2ea068, transparent 70%), radial-gradient(70% 80% at 90% 90%, #0a4630, transparent 70%), #0b100e"><span>Bosque<small>Verde menta</small></span></button>
+          <button data-tema="electrico" style="--muestra: radial-gradient(70% 80% at 20% 20%, #2548ff, transparent 70%), radial-gradient(70% 80% at 90% 90%, #7828ff, transparent 70%), #0b0c12"><span>Eléctrico<small>Azul intenso</small></span></button>
+          <button data-tema="calido" style="--muestra: radial-gradient(70% 80% at 20% 20%, #e2552a, transparent 70%), radial-gradient(70% 80% at 90% 90%, #6fa89f, transparent 70%), #110e0c"><span>Cálido<small>Naranja y salvia</small></span></button>
+        </div>
+        <div class="campo" style="margin-top:16px;max-width:360px"><label for="g-nombre">Tu nombre para el saludo</label><input class="entrada" id="g-nombre" maxlength="30" placeholder="Kevin">
+          <div class="saludo-prev" id="g-saludo"></div></div>
+      </div>
+      <div class="tarjeta">
+        <h3>Clima</h3>
+        <p class="desc">La ciudad del pronóstico que ves en el inicio.</p>
+        <div class="fila-campos">
+          <div class="campo" style="flex:2"><label for="g-ciudad">Ciudad</label><input class="entrada" id="g-ciudad"></div>
+          <div class="campo"><label for="g-pais">País</label><input class="entrada" id="g-pais" maxlength="2" placeholder="CL" style="text-transform:uppercase"></div>
+        </div>
+        <div class="ayuda" style="color:var(--tenue);font-size:12px;margin-top:-6px">El país va con su código de 2 letras: CL, AR, MX, ES…</div>
+      </div>
+      <div class="tarjeta">
+        <h3>Temperaturas</h3>
+        <p class="desc">Las tarjetas NVIDIA se leen solas. Para la temperatura del procesador abre LibreHardwareMonitor y activa su servidor web.</p>
+        <div class="campo"><label for="g-lhm">Dirección de LibreHardwareMonitor</label><input class="entrada" id="g-lhm" placeholder="http://127.0.0.1:8085/data.json"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CUENTAS ================= -->
+  <section class="seccion" id="s-cuentas">
+    <h1>Google e IA</h1>
+    <p class="intro">Lo que aparece en el inicio y en la pestaña IA del celular. Las contraseñas se quedan en este PC y nunca se envían al celular.</p>
+    <div class="tarjetas">
+      <div class="tarjeta">
+        <h3>Google Calendar</h3>
+        <ol class="pasos">
+          <li>Abre <a href="https://calendar.google.com/calendar/r/settings" target="_blank" rel="noopener">la configuración de Google Calendar</a>.</li>
+          <li>A la izquierda elige tu calendario y baja hasta <b>Integrar el calendario</b>.</li>
+          <li>Copia la <b>Dirección secreta en formato iCal</b> y pégala aquí.</li>
+        </ol>
+        <div class="campo"><label for="c-ical">Dirección secreta iCal</label>
+          <div class="ojo"><input class="entrada" id="c-ical" type="password" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" autocomplete="off"><button data-ojo="c-ical">Mostrar</button></div>
+          <div class="ayuda">Cualquiera que tenga esta dirección puede ver tu calendario: no la compartas.</div></div>
+      </div>
+      <div class="tarjeta">
+        <h3>Gmail</h3>
+        <ol class="pasos">
+          <li>Tu cuenta necesita la <b>verificación en dos pasos</b> activada.</li>
+          <li>Crea una <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">contraseña de aplicación</a> llamada «MiPanel».</li>
+          <li>Pega aquí las 16 letras que te muestra Google.</li>
+        </ol>
+        <div class="campo"><label for="c-correo">Correo</label><input class="entrada" id="c-correo" placeholder="tucorreo@gmail.com" autocomplete="off"></div>
+        <div class="campo"><label for="c-clave">Contraseña de aplicación</label>
+          <div class="ojo"><input class="entrada" id="c-clave" type="password" placeholder="abcd efgh ijkl mnop" autocomplete="off"><button data-ojo="c-clave">Mostrar</button></div>
+          <div class="ayuda">MiPanel solo lee quién te escribió y el asunto. No marca nada como leído.</div></div>
+      </div>
+      <div class="tarjeta">
+        <h3>Uso de IA</h3>
+        <p class="desc">Se detectan solos en este PC, sin contraseñas.</p>
+        <div class="campo"><label class="interruptor"><input type="checkbox" id="c-claude"><span class="riel"></span>
+          <span><div class="t">Claude Code</div><div class="d">Límites de 5 horas y semanal, y tus sesiones abiertas</div></span></label></div>
+        <div class="campo"><label class="interruptor"><input type="checkbox" id="c-codex"><span class="riel"></span>
+          <span><div class="t">Codex</div><div class="d">Límites de 5 horas y semanal</div></span></label></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="dialogo"><div class="caja"><h3 id="d-titulo"></h3><p id="d-texto"></p><input class="entrada" id="d-entrada">
+  <div class="botones"><button class="tecla boton" id="d-no"><span class="led"></span>Cancelar</button><button class="tecla boton principal" id="d-si"><span class="led"></span>Aceptar</button></div></div></div>
+<div id="aviso" role="status"></div>
+<div id="carga"><b>Abriendo los ajustes…</b><span id="carga-txt"></span></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var COLORES = ["#f2b53a", "#5fb4ff", "#e86fb5", "#6edc9a", "#a98bff", "#ff8a5b", "#4dd4d0"];
+  var PALETA = ["#31a8ff", "#ff9a00", "#9999ff", "#2db7c9", "#e07a52", "#6edc9a", "#e86fb5", "#f2b53a", "#ff6b6b", "#a98bff"];
+  var EMOJIS = "🖌️ ✒️ 🎬 🧊 ✳️ 🎨 🖼️ 📐 🎞️ 🎥 📷 🎧 🎵 🔊 🔇 💾 📤 📥 📁 📂 🌐 🔍 🧮 📝 📋 📄 ✂️ ↩️ ↪️ 🔒 ⏻ 🖥️ 💻 ⌨️ 🖱️ ⚙️ 🛠️ 💡 🔥 ⭐ ✅ ❌ 🚀 📊 🗓️ ✉️ 💬 🎮 ☕ 🧠".split(" ");
+  var TIPOS = [
+    ["app", "Abrir programa", '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18"/>'],
+    ["teclas", "Teclas", '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>'],
+    ["abrir", "Archivo, carpeta o web", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
+    ["escribir", "Escribir texto", '<path d="M4 20h4L19 9l-4-4L4 16z"/>'],
+    ["comando", "Comando de Windows", '<path d="m5 8 4 4-4 4M12 16h7"/>']
+  ];
+
+  var cfg = null, original = "", programas = null, sel = -1, grupoActual = "", gruposVacios = [];
+
+  /* ---------------- servidor ---------------- */
+  function api(metodo, ruta, cuerpo) {
+    return fetch(ruta, { method: metodo, headers: { "X-MiPanel": "1", "Content-Type": "application/json" }, body: cuerpo ? JSON.stringify(cuerpo) : undefined })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: "Respuesta inválida (" + r.status + ")" }; }); });
+  }
+
+  /* ---------------- avisos y diálogos ---------------- */
+  var avisoT;
+  function avisar(t, mal) { var a = $("aviso"); a.textContent = t; a.className = "ver" + (mal ? " mal" : ""); clearTimeout(avisoT); avisoT = setTimeout(function () { a.className = mal ? "mal" : ""; }, mal ? 4500 : 2600); }
+  function dialogo(op) {
+    return new Promise(function (ok) {
+      $("d-titulo").textContent = op.titulo; $("d-texto").textContent = op.texto || "";
+      $("d-texto").style.display = op.texto ? "" : "none";
+      var e = $("d-entrada"); e.style.display = op.entrada != null ? "" : "none"; e.value = op.entrada || "";
+      $("d-si").innerHTML = '<span class="led"></span>' + (op.si || "Aceptar");
+      $("d-si").className = "tecla boton " + (op.peligro ? "peligro" : "principal");
+      $("dialogo").className = "ver";
+      if (op.entrada != null) setTimeout(function () { e.focus(); e.select(); }, 30);
+      function cerrar(v) { $("dialogo").className = ""; $("d-si").onclick = $("d-no").onclick = e.onkeydown = null; ok(v); }
+      $("d-si").onclick = function () { cerrar(op.entrada != null ? e.value.trim() : true); };
+      $("d-no").onclick = function () { cerrar(null); };
+      e.onkeydown = function (ev) { if (ev.key === "Enter") $("d-si").onclick(); if (ev.key === "Escape") cerrar(null); };
+    });
+  }
+
+  /* ---------------- estado de cambios ---------------- */
+  function marcarCambio() {
+    var sucio = JSON.stringify(cfg) !== original;
+    document.body.classList.toggle("sucio", sucio);
+    $("guardar").disabled = !sucio; $("descartar").disabled = !sucio;
+  }
+  window.addEventListener("beforeunload", function (e) { if (JSON.stringify(cfg) !== original) { e.preventDefault(); e.returnValue = ""; } });
+
+  function cargar() {
+    return api("GET", "/api/config").then(function (d) {
+      if (!d.config) throw new Error(d.error || "sin datos");
+      cfg = d.config; original = JSON.stringify(cfg);
+      $("ruta").textContent = d.ruta;
+      $("estado").className = "estado" + (d.conectados ? " ok" : "");
+      $("estado").querySelector("span").textContent = d.equipo + (d.conectados ? ", " + d.conectados + (d.conectados === 1 ? " celular conectado" : " celulares conectados") : ", sin celulares conectados");
+      $("g-ips").innerHTML = d.ips.map(function (ip) { return "<code>http://" + ip + ":" + cfg.puerto + "</code>"; }).join("") || '<span class="ayuda">Sin red</span>';
+      gruposVacios = []; pintarTodo(); marcarCambio();
+      $("carga").style.display = "none";
+    });
+  }
+  setInterval(function () {
+    api("GET", "/api/config").then(function (d) {
+      if (!d.config) return;
+      $("estado").className = "estado" + (d.conectados ? " ok" : "");
+      $("estado").querySelector("span").textContent = d.equipo + (d.conectados ? ", " + d.conectados + (d.conectados === 1 ? " celular conectado" : " celulares conectados") : ", sin celulares conectados");
+    }).catch(function () { $("estado").className = "estado"; $("estado").querySelector("span").textContent = "MiPanel no está abierto"; });
+  }, 5000);
+
+  function guardar() {
+    if ($("guardar").disabled) return;
+    var problema = cfg.atajos.map(problemaDe).filter(Boolean)[0];
+    if (problema) { avisar(problema, true); return; }
+    $("guardar").disabled = true;
+    api("POST", "/api/config", cfg).then(function (r) {
+      if (!r.ok) { avisar(r.error || "No se pudo guardar.", true); marcarCambio(); return; }
+      original = JSON.stringify(cfg); marcarCambio();
+      avisar("Guardado. El celular ya tiene los cambios.");
+      if (r.reiniciar) dialogo({ titulo: "Reinicia MiPanel", texto: "Cambiaste el puerto. Cierra la ventana de MiPanel y ábrela de nuevo para que se use el nuevo puerto.", si: "Entendido" });
+    }).catch(function () { avisar("No pude hablar con MiPanel. ¿Sigue abierto?", true); marcarCambio(); });
+  }
+  $("guardar").onclick = guardar;
+  $("descartar").onclick = function () { cfg = JSON.parse(original); gruposVacios = []; sel = -1; pintarTodo(); marcarCambio(); };
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && !grabando) { e.preventDefault(); guardar(); }
+  });
+
+  /* ---------------- secciones ---------------- */
+  document.querySelector("aside").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-s]"); if (!b) return;
+    document.querySelectorAll("aside [data-s]").forEach(function (x) { x.classList.toggle("activa", x === b); });
+    document.querySelectorAll(".seccion").forEach(function (s) { s.classList.toggle("activa", s.id === "s-" + b.getAttribute("data-s")); });
+  });
+
+  function pintarTodo() { pintarGrupos(); pintarTeclas(); pintarEditor(); pintarGeneral(); }
+
+  /* ================= ATAJOS ================= */
+  function listaGrupos() {
+    var l = [];
+    cfg.atajos.forEach(function (a) { var g = a.grupo || "Atajos"; if (l.indexOf(g) < 0) l.push(g); });
+    gruposVacios.forEach(function (g) { if (l.indexOf(g) < 0) l.push(g); });
+    return l;
+  }
+  function colorGrupo(g) { var i = listaGrupos().indexOf(g); return COLORES[(i < 0 ? 0 : i) % COLORES.length]; }
+  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function problemaDe(a) {
+    if (!a.nombre.trim()) return "Hay un atajo sin nombre.";
+    if (!a.tipo) return "«" + a.nombre + "» no tiene acción.";
+    if (!String(a.valor || "").trim()) return "«" + a.nombre + "»: falta completar la acción.";
+    return null;
+  }
+
+  function pintarGrupos() {
+    var gs = listaGrupos();
+    if (gs.indexOf(grupoActual) < 0) grupoActual = gs[0] || "";
+    var h = gs.map(function (g) {
+      var n = cfg.atajos.filter(function (a) { return (a.grupo || "Atajos") === g; }).length;
+      return '<button class="tecla grupo' + (g === grupoActual ? " activa" : "") + '" style="--c:' + colorGrupo(g) + '" data-g="' + esc(g) + '"><span class="led"></span><i></i>' + esc(g) + "<small>" + n + "</small></button>";
+    }).join("");
+    $("grupos").innerHTML = h + '<button class="grupo-nuevo" id="grupo-nuevo">+ Grupo</button>';
+    $("acc-grupo").style.display = gs.length ? "" : "none";
+    var i = gs.indexOf(grupoActual);
+    $("mover-izq").style.display = i > 0 ? "" : "none";
+    $("mover-der").style.display = i < gs.length - 1 ? "" : "none";
+  }
+  $("grupos").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-g]");
+    if (b) { grupoActual = b.getAttribute("data-g"); sel = -1; pintarGrupos(); pintarTeclas(); pintarEditor(); return; }
+    if (e.target.id === "grupo-nuevo") {
+      dialogo({ titulo: "Nuevo grupo", texto: "Aparecerá como una pestaña en el celular.", entrada: "", si: "Crear" }).then(function (n) {
+        if (!n) return;
+        if (listaGrupos().indexOf(n) >= 0) { avisar("Ya existe un grupo con ese nombre.", true); return; }
+        gruposVacios.push(n); grupoActual = n; nuevoAtajo();
+      });
+    }
+  });
+  $("renombrar-grupo").onclick = function () {
+    var viejo = grupoActual;
+    dialogo({ titulo: "Renombrar grupo", entrada: viejo, si: "Renombrar" }).then(function (n) {
+      if (!n || n === viejo) return;
+      if (listaGrupos().indexOf(n) >= 0) { avisar("Ya existe un grupo con ese nombre.", true); return; }
+      cfg.atajos.forEach(function (a) { if ((a.grupo || "Atajos") === viejo) a.grupo = n; });
+      gruposVacios = gruposVacios.map(function (g) { return g === viejo ? n : g; });
+      grupoActual = n; pintarTodo(); marcarCambio();
+    });
+  };
+  $("borrar-grupo").onclick = function () {
+    var g = grupoActual, n = cfg.atajos.filter(function (a) { return (a.grupo || "Atajos") === g; }).length;
+    dialogo({ titulo: "¿Eliminar el grupo «" + g + "»?", texto: n ? "También se eliminarán sus " + n + " atajos. Puedes deshacerlo con Descartar mientras no guardes." : "El grupo está vacío.", si: "Eliminar", peligro: true }).then(function (ok) {
+      if (!ok) return;
+      cfg.atajos = cfg.atajos.filter(function (a) { return (a.grupo || "Atajos") !== g; });
+      gruposVacios = gruposVacios.filter(function (x) { return x !== g; });
+      sel = -1; grupoActual = ""; pintarTodo(); marcarCambio();
+    });
+  };
+  function moverGrupo(dir) {
+    var gs = listaGrupos(), i = gs.indexOf(grupoActual), j = i + dir;
+    if (j < 0 || j >= gs.length) return;
+    var t = gs[i]; gs[i] = gs[j]; gs[j] = t;
+    // el orden de los grupos sale del orden de los atajos: se reordena la lista completa
+    cfg.atajos = gs.reduce(function (acc, g) { return acc.concat(cfg.atajos.filter(function (a) { return (a.grupo || "Atajos") === g; })); }, []);
+    gruposVacios = gs.filter(function (g) { return gruposVacios.indexOf(g) >= 0; });
+    pintarGrupos(); marcarCambio();
+  }
+  $("mover-izq").onclick = function () { moverGrupo(-1); };
+  $("mover-der").onclick = function () { moverGrupo(1); };
+
+  function pintarTeclas() {
+    var h = "";
+    cfg.atajos.forEach(function (a, i) {
+      if ((a.grupo || "Atajos") !== grupoActual) return;
+      h += '<button class="tecla atajo' + (i === sel ? " elegida" : "") + '" draggable="true" data-i="' + i + '" style="--c:' + (a.color || colorGrupo(grupoActual)) + '">' +
+        '<span class="led"></span>' + (problemaDe(a) ? '<span class="aviso-t" title="Falta completar"></span>' : "") +
+        '<span class="ic">' + esc(a.icono || "⭐") + '</span><span class="nom">' + esc(a.nombre || "Sin nombre") + "</span></button>";
+    });
+    $("teclas").innerHTML = h + '<button class="nuevo" id="nuevo"><span>+</span>Nuevo atajo</button>';
+  }
+  $("teclas").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-i]");
+    if (b) { sel = +b.getAttribute("data-i"); pintarTeclas(); pintarEditor(); return; }
+    if (e.target.closest("#nuevo")) nuevoAtajo();
+  });
+  function nuevoAtajo() {
+    var a = { nombre: "Nuevo atajo", icono: "⭐", tipo: "app", valor: "", grupo: grupoActual || "Atajos" };
+    var ultimo = -1; cfg.atajos.forEach(function (x, i) { if ((x.grupo || "Atajos") === a.grupo) ultimo = i; });
+    var pos = ultimo >= 0 ? ultimo + 1 : cfg.atajos.length;
+    cfg.atajos.splice(pos, 0, a); sel = pos;
+    gruposVacios = gruposVacios.filter(function (g) { return g !== a.grupo; });
+    pintarGrupos(); pintarTeclas(); pintarEditor(); marcarCambio();
+    setTimeout(function () { var n = $("e-nombre"); if (n) { n.focus(); n.select(); } }, 30);
+  }
+
+  /* ---- arrastrar y soltar ---- */
+  var arrastre = -1;
+  $("teclas").addEventListener("dragstart", function (e) {
+    var b = e.target.closest("[data-i]"); if (!b) return;
+    arrastre = +b.getAttribute("data-i"); b.classList.add("arrastrando");
+    e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(arrastre));
+  });
+  $("teclas").addEventListener("dragend", function () { arrastre = -1; pintarTeclas(); document.querySelectorAll(".grupo.destino").forEach(function (x) { x.classList.remove("destino"); }); });
+  $("teclas").addEventListener("dragover", function (e) {
+    if (arrastre < 0) return; e.preventDefault();
+    document.querySelectorAll(".atajo.antes").forEach(function (x) { x.classList.remove("antes"); });
+    var b = e.target.closest("[data-i]"); if (b && +b.getAttribute("data-i") !== arrastre) b.classList.add("antes");
+  });
+  $("teclas").addEventListener("drop", function (e) {
+    if (arrastre < 0) return; e.preventDefault();
+    var b = e.target.closest("[data-i]"), a = cfg.atajos[arrastre];
+    var elegido = sel >= 0 ? cfg.atajos[sel] : null;
+    cfg.atajos.splice(arrastre, 1);
+    var destino;
+    if (b) { var j = +b.getAttribute("data-i"); destino = j > arrastre ? j - 1 : j; }
+    else { destino = -1; cfg.atajos.forEach(function (x, i) { if ((x.grupo || "Atajos") === grupoActual) destino = i + 1; }); if (destino < 0) destino = cfg.atajos.length; }
+    cfg.atajos.splice(destino, 0, a);
+    sel = elegido ? cfg.atajos.indexOf(elegido) : -1; arrastre = -1;
+    pintarTeclas(); pintarEditor(); marcarCambio();
+  });
+  $("grupos").addEventListener("dragover", function (e) {
+    var g = e.target.closest("[data-g]"); if (arrastre < 0 || !g) return; e.preventDefault();
+    document.querySelectorAll(".grupo").forEach(function (x) { x.classList.toggle("destino", x === g); });
+  });
+  $("grupos").addEventListener("dragleave", function (e) { var g = e.target.closest("[data-g]"); if (g) g.classList.remove("destino"); });
+  $("grupos").addEventListener("drop", function (e) {
+    var g = e.target.closest("[data-g]"); if (arrastre < 0 || !g) return; e.preventDefault();
+    var nombre = g.getAttribute("data-g"), a = cfg.atajos[arrastre];
+    if ((a.grupo || "Atajos") === nombre) return;
+    var viejo = a.grupo || "Atajos";
+    cfg.atajos.splice(arrastre, 1); a.grupo = nombre;
+    var pos = -1; cfg.atajos.forEach(function (x, i) { if ((x.grupo || "Atajos") === nombre) pos = i + 1; });
+    if (pos < 0) pos = cfg.atajos.length;
+    cfg.atajos.splice(pos, 0, a);
+    if (!cfg.atajos.some(function (x) { return (x.grupo || "Atajos") === viejo; })) gruposVacios.push(viejo);
+    gruposVacios = gruposVacios.filter(function (x) { return x !== nombre; });
+    arrastre = -1; sel = -1;
+    avisar("«" + a.nombre + "» se movió a " + nombre + ".");
+    pintarGrupos(); pintarTeclas(); pintarEditor(); marcarCambio();
+  });
+
+  /* ---- editor ---- */
+  function pintarEditor() {
+    var ed = $("editor"), a = cfg.atajos[sel];
+    if (!a || (a.grupo || "Atajos") !== grupoActual) { sel = -1; ed.innerHTML = '<div class="vacio">Elige una tecla para editarla o crea un atajo nuevo.</div>'; return; }
+    var grupos = listaGrupos();
+    ed.innerHTML =
+      '<h2><span class="ic" id="e-titulo-ic">' + esc(a.icono) + '</span><span id="e-titulo">' + esc(a.nombre) + "</span></h2>" +
+      '<div class="campo"><label for="e-nombre">Nombre</label><input class="entrada" id="e-nombre" maxlength="40" value="' + esc(a.nombre) + '"></div>' +
+      '<div class="campo"><label for="e-icono">Ícono</label><div class="icono-fila"><input class="entrada" id="e-icono" maxlength="8" value="' + esc(a.icono) + '">' +
+        '<div class="ayuda" style="margin:0;align-self:center">Elige uno abajo o pega cualquier emoji (en Windows: Win + punto).</div></div>' +
+        '<div class="emojis" id="e-emojis">' + EMOJIS.map(function (x) { return "<button>" + x + "</button>"; }).join("") + "</div></div>" +
+      '<div class="campo"><span class="rot">Qué hace</span><div class="tipos" id="e-tipos">' +
+        TIPOS.map(function (t) { return '<button data-t="' + t[0] + '"' + (a.tipo === t[0] ? ' class="activa"' : "") + '><svg viewBox="0 0 24 24">' + t[2] + "</svg>" + t[1] + "</button>"; }).join("") + "</div></div>" +
+      '<div id="e-valor"></div>' +
+      '<div class="campo"><label for="e-grupo">Grupo</label><select class="entrada" id="e-grupo">' + grupos.map(function (g) { return "<option" + (g === (a.grupo || "Atajos") ? " selected" : "") + ">" + esc(g) + "</option>"; }).join("") + "</select></div>" +
+      '<div class="campo"><span class="rot">Color de la luz</span><div class="colores" id="e-colores"><button class="auto' + (a.color ? "" : " activa") + '" data-col="">Del grupo</button>' +
+        PALETA.map(function (c) { return '<button style="--c:' + c + '" data-col="' + c + '"' + (a.color === c ? ' class="activa"' : "") + ' title="' + c + '"></button>'; }).join("") +
+        '<input type="color" id="e-color-libre" value="' + (a.color || "#f2b53a") + '" title="Otro color"></div></div>' +
+      '<div class="campo"><label class="interruptor"><input type="checkbox" id="e-confirmar"' + (a.confirmar ? " checked" : "") + '><span class="riel"></span>' +
+        '<span><div class="t">Pedir confirmación</div><div class="d">Hay que tocarla dos veces. Útil para apagar o cerrar cosas.</div></span></label></div>' +
+      '<div class="pie-editor">' +
+        '<button class="tecla boton" id="e-probar"><span class="led"></span><svg viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg>Probar en el PC</button>' +
+        '<button class="tecla boton" id="e-duplicar"><span class="led"></span>Duplicar</button>' +
+        '<button class="tecla boton peligro" id="e-borrar"><span class="led"></span>Eliminar</button></div>';
+    pintarValor();
+    $("e-nombre").oninput = function () { a.nombre = this.value; $("e-titulo").textContent = a.nombre || "Sin nombre"; refrescarTecla(); };
+    $("e-icono").oninput = function () { a.icono = this.value; $("e-titulo-ic").textContent = a.icono; refrescarTecla(); };
+    $("e-emojis").onclick = function (e) { if (e.target.tagName !== "BUTTON") return; a.icono = e.target.textContent; $("e-icono").value = a.icono; $("e-titulo-ic").textContent = a.icono; refrescarTecla(); };
+    $("e-tipos").onclick = function (e) {
+      var b = e.target.closest("[data-t]"); if (!b || a.tipo === b.getAttribute("data-t")) return;
+      a.tipo = b.getAttribute("data-t"); a.valor = "";
+      this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("activa", x === b); });
+      pintarValor(); refrescarTecla();
+    };
+    $("e-grupo").onchange = function () {
+      var viejo = a.grupo || "Atajos"; a.grupo = this.value;
+      if (!cfg.atajos.some(function (x) { return (x.grupo || "Atajos") === viejo; })) gruposVacios.push(viejo);
+      grupoActual = a.grupo; pintarGrupos(); pintarTeclas(); marcarCambio();
+    };
+    $("e-colores").onclick = function (e) {
+      var b = e.target.closest("[data-col]"); if (!b) return;
+      if (b.getAttribute("data-col")) a.color = b.getAttribute("data-col"); else delete a.color;
+      this.querySelectorAll("[data-col]").forEach(function (x) { x.classList.toggle("activa", x === b); });
+      refrescarTecla();
+    };
+    $("e-color-libre").oninput = function () { a.color = this.value; $("e-colores").querySelectorAll("[data-col]").forEach(function (x) { x.classList.remove("activa"); }); refrescarTecla(); };
+    $("e-confirmar").onchange = function () { if (this.checked) a.confirmar = true; else delete a.confirmar; marcarCambio(); };
+    $("e-probar").onclick = function () {
+      var p = problemaDe(a); if (p) { avisar(p, true); return; }
+      var b = this;
+      var antes = (a.confirmar || a.tipo === "comando") ? dialogo({ titulo: "¿Ejecutar «" + a.nombre + "» ahora?", texto: "Se va a ejecutar de verdad en este PC" + (a.tipo === "comando" ? ": " + a.valor : "."), si: "Ejecutar", peligro: true }) : Promise.resolve(true);
+      antes.then(function (ok) { if (!ok) return; b.disabled = true;
+      api("POST", "/api/probar", a).then(function (r) { b.disabled = false; if (r.ok) avisar("Listo: «" + a.nombre + "» se ejecutó en el PC."); else avisar(r.error, true); })
+        .catch(function () { b.disabled = false; avisar("No pude hablar con MiPanel.", true); });
+      });
+    };
+    $("e-duplicar").onclick = function () {
+      var c = JSON.parse(JSON.stringify(a)); c.nombre = a.nombre + " (copia)";
+      cfg.atajos.splice(sel + 1, 0, c); sel = sel + 1; pintarGrupos(); pintarTeclas(); pintarEditor(); marcarCambio();
+    };
+    $("e-borrar").onclick = function () {
+      dialogo({ titulo: "¿Eliminar «" + a.nombre + "»?", texto: "Puedes recuperarlo con Descartar mientras no guardes.", si: "Eliminar", peligro: true }).then(function (ok) {
+        if (!ok) return;
+        var g = a.grupo || "Atajos";
+        cfg.atajos.splice(sel, 1); sel = -1;
+        if (!cfg.atajos.some(function (x) { return (x.grupo || "Atajos") === g; })) gruposVacios.push(g);
+        pintarGrupos(); pintarTeclas(); pintarEditor(); marcarCambio();
+      });
+    };
+  }
+  function refrescarTecla() {
+    var a = cfg.atajos[sel], b = document.querySelector('.atajo[data-i="' + sel + '"]');
+    if (b && a) {
+      b.style.setProperty("--c", a.color || colorGrupo(grupoActual));
+      b.querySelector(".ic").textContent = a.icono || "⭐";
+      b.querySelector(".nom").textContent = a.nombre || "Sin nombre";
+      var av = b.querySelector(".aviso-t"), p = problemaDe(a);
+      if (p && !av) b.insertAdjacentHTML("afterbegin", '<span class="aviso-t" title="Falta completar"></span>');
+      if (!p && av) av.remove();
+    }
+    marcarCambio();
+  }
+
+  /* ---- campo según el tipo ---- */
+  var grabando = false;
+  function pintarValor() {
+    var a = cfg.atajos[sel], c = $("e-valor"), v = esc(a.valor || "");
+    if (a.tipo === "app") {
+      c.innerHTML = '<div class="campo"><label for="e-app">Programa</label><div class="buscador"><input class="entrada" id="e-app" value="' + v + '" placeholder="Busca: Photoshop, Blender, Spotify…" autocomplete="off">' +
+        '<div class="resultados" id="e-res"></div></div><div class="ayuda">Basta con una parte del nombre. Si tienes varias versiones, se abre la más nueva.</div></div>';
+      var inp = $("e-app"), res = $("e-res"), foco = -1;
+      function mostrar() {
+        if (!programas) { res.innerHTML = '<div class="nada">Leyendo los programas del menú Inicio…</div>'; res.className = "resultados ver"; cargarProgramas(mostrar); return; }
+        var q = inp.value.trim().toLowerCase();
+        var l = programas.filter(function (p) { return !q || p.toLowerCase().indexOf(q) >= 0; }).slice(0, 40);
+        res.innerHTML = l.length ? l.map(function (p) { return "<button>" + esc(p) + "</button>"; }).join("") : '<div class="nada">No hay programas con ese nombre. Igual puedes dejar el texto: MiPanel lo buscará al abrirlo.</div>';
+        res.className = "resultados ver"; foco = -1;
+      }
+      inp.onfocus = mostrar;
+      inp.oninput = function () { a.valor = inp.value; mostrar(); refrescarTecla(); };
+      inp.onkeydown = function (e) {
+        var bs = res.querySelectorAll("button");
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); foco = Math.max(0, Math.min(bs.length - 1, foco + (e.key === "ArrowDown" ? 1 : -1))); bs.forEach(function (b, i) { b.classList.toggle("foco", i === foco); }); if (bs[foco]) bs[foco].scrollIntoView({ block: "nearest" }); }
+        else if (e.key === "Enter" && bs[foco]) { e.preventDefault(); elegir(bs[foco].textContent); }
+        else if (e.key === "Escape") res.className = "resultados";
+      };
+      inp.onblur = function () { setTimeout(function () { res.className = "resultados"; }, 150); };
+      res.onmousedown = function (e) { if (e.target.tagName === "BUTTON") { e.preventDefault(); elegir(e.target.textContent); } };
+      function elegir(nombre) {
+        a.valor = nombre; inp.value = nombre; res.className = "resultados";
+        if (a.nombre === "Nuevo atajo" || !a.nombre) { a.nombre = nombre.replace(/^(Adobe|Autodesk|Microsoft) /, "").replace(/ \d{4}$/, "").replace(/ \d+(\.\d+)*$/, ""); $("e-nombre").value = a.nombre; $("e-titulo").textContent = a.nombre; }
+        refrescarTecla();
+      }
+    } else if (a.tipo === "teclas") {
+      c.innerHTML = '<div class="campo"><span class="rot">Combinación</span><div class="grabador" id="e-grab" tabindex="0"></div>' +
+        '<input class="entrada" id="e-teclas" value="' + v + '" placeholder="ctrl+shift+s" style="margin-top:8px">' +
+        '<div class="ayuda" id="e-teclas-ayuda">Haz clic en el recuadro y presiona la combinación, o escríbela. Algunas, como Ctrl+W o las que usan Win, solo se pueden escribir.</div></div>';
+      var g = $("e-grab"), t = $("e-teclas");
+      function dibujar() {
+        var partes = (a.valor || "").split("+").filter(Boolean);
+        g.innerHTML = grabando ? "Presiona la combinación… (Esc para cancelar)" :
+          partes.length ? partes.map(function (p) { return "<kbd>" + esc(NOMBRE_TECLA[p] || p.toUpperCase()) + "</kbd>"; }).join('<span class="mas">+</span>') : "Haz clic para grabar";
+      }
+      dibujar();
+      g.onclick = function () { grabando = true; g.classList.add("grabando"); dibujar(); g.focus(); };
+      g.onblur = function () { grabando = false; g.classList.remove("grabando"); dibujar(); };
+      g.onkeydown = function (e) {
+        if (!grabando) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.onclick(); } return; }
+        e.preventDefault(); e.stopPropagation();
+        if (e.key === "Escape" && !e.ctrlKey && !e.altKey && !e.shiftKey) { g.blur(); return; }
+        var k = teclaDeEvento(e); if (!k) return; // solo modificadores: se espera la tecla principal
+        var mods = []; if (e.ctrlKey) mods.push("ctrl"); if (e.altKey) mods.push("alt"); if (e.shiftKey) mods.push("shift"); if (e.metaKey) mods.push("win");
+        a.valor = mods.concat([k]).join("+"); t.value = a.valor; grabando = false; g.classList.remove("grabando"); dibujar(); refrescarTecla(); validarTeclas();
+      };
+      t.oninput = function () { a.valor = t.value.toLowerCase().replace(/\s+/g, ""); dibujar(); refrescarTecla(); validarTeclas(); };
+      function validarTeclas() {
+        var malas = (a.valor || "").split("+").filter(function (p) { return p && !TECLA_VALIDA(p); });
+        var ay = $("e-teclas-ayuda");
+        if (malas.length) { ay.className = "ayuda mal"; ay.textContent = "No reconozco: " + malas.join(", ") + ". Usa nombres como ctrl, shift, alt, win, f5, enter, esc, arriba…"; }
+        else { ay.className = "ayuda"; ay.textContent = "Haz clic en el recuadro y presiona la combinación, o escríbela. Algunas, como Ctrl+W o las que usan Win, solo se pueden escribir."; }
+      }
+      validarTeclas();
+    } else if (a.tipo === "abrir") {
+      c.innerHTML = '<div class="campo"><label for="e-abrir">Qué abrir</label><input class="entrada" id="e-abrir" value="' + v + '" placeholder="https://youtube.com  o  C:\\Users\\Kevin\\Documents">' +
+        '<div class="ayuda">Una página web, una carpeta o un archivo. Para copiar la ruta de una carpeta: clic derecho sobre ella → «Copiar como ruta de acceso».</div></div>';
+      $("e-abrir").oninput = function () { a.valor = this.value.replace(/^"(.*)"$/, "$1"); refrescarTecla(); };
+    } else if (a.tipo === "escribir") {
+      c.innerHTML = '<div class="campo"><label for="e-escribir">Texto que se escribe</label><textarea class="entrada" id="e-escribir" placeholder="Por ejemplo, tu correo o una firma">' + v + "</textarea>" +
+        '<div class="ayuda">Se escribe en la ventana que esté activa en el PC, como si lo tipearas.</div></div>';
+      $("e-escribir").oninput = function () { a.valor = this.value; refrescarTecla(); };
+    } else {
+      c.innerHTML = '<div class="campo"><label for="e-comando">Comando</label><input class="entrada" id="e-comando" value="' + v + '" placeholder="shutdown /s /t 60" style="font-family:ui-monospace,Consolas,monospace">' +
+        '<div class="ayuda">Se ejecuta tal cual en Windows. Úsalo solo con comandos que entiendas.</div></div>';
+      $("e-comando").oninput = function () { a.valor = this.value; refrescarTecla(); };
+    }
+  }
+
+  /* ---- teclas: nombres que entiende MiPanel ---- */
+  var NOMBRE_TECLA = { ctrl: "Ctrl", shift: "Shift", alt: "Alt", win: "Win", enter: "Enter", esc: "Esc", tab: "Tab", espacio: "Espacio", retroceso: "Retroceso", backspace: "Retroceso",
+    supr: "Supr", inicio: "Inicio", fin: "Fin", repag: "RePág", avpag: "AvPág", arriba: "↑", abajo: "↓", izquierda: "←", derecha: "→", impr: "ImprPant",
+    playpause: "Play/Pausa", siguiente: "Siguiente", anterior: "Anterior", "volumen+": "Vol +", "volumen-": "Vol −", silencio: "Silencio" };
+  var VALIDAS = ["ctrl", "control", "shift", "alt", "win", "enter", "esc", "tab", "espacio", "space", "backspace", "retroceso", "supr", "delete", "inicio", "home", "fin", "end",
+    "repag", "pageup", "avpag", "pagedown", "arriba", "up", "abajo", "down", "izquierda", "left", "derecha", "right", "impr", "printscreen",
+    "playpause", "siguiente", "anterior", "stop", "volumen+", "volumen-", "silencio"];
+  function TECLA_VALIDA(p) { return VALIDAS.indexOf(p) >= 0 || /^f([1-9]|1\d|2[0-4])$/.test(p) || /^[a-z0-9]$/.test(p); }
+  function teclaDeEvento(e) {
+    var c = e.code || "";
+    if (/^Key[A-Z]$/.test(c)) return c.slice(3).toLowerCase();
+    if (/^Digit\d$/.test(c)) return c.slice(5);
+    if (/^Numpad\d$/.test(c)) return c.slice(6);
+    if (/^F\d{1,2}$/.test(c)) return c.toLowerCase();
+    var m = { Enter: "enter", NumpadEnter: "enter", Escape: "esc", Tab: "tab", Space: "espacio", Backspace: "retroceso", Delete: "supr", Home: "inicio", End: "fin",
+      PageUp: "repag", PageDown: "avpag", ArrowUp: "arriba", ArrowDown: "abajo", ArrowLeft: "izquierda", ArrowRight: "derecha", PrintScreen: "impr",
+      MediaPlayPause: "playpause", MediaTrackNext: "siguiente", MediaTrackPrevious: "anterior", AudioVolumeUp: "volumen+", AudioVolumeDown: "volumen-", AudioVolumeMute: "silencio" };
+    return m[c] || null;
+  }
+
+  function cargarProgramas(listo) {
+    if (cargarProgramas.pidiendo) return; cargarProgramas.pidiendo = true;
+    api("GET", "/api/programas").then(function (r) {
+      cargarProgramas.pidiendo = false;
+      programas = r.ok ? r.programas : [];
+      if (!r.ok) avisar(r.error, true);
+      if (listo && document.activeElement && document.activeElement.id === "e-app") listo();
+    });
+  }
+
+  /* ================= GENERAL Y CUENTAS ================= */
+  function aplicarTema(t) { document.documentElement.setAttribute("data-tema", t || "aura");
+    document.querySelectorAll("#g-temas [data-tema]").forEach(function (b) { b.classList.toggle("activa", b.getAttribute("data-tema") === (t || "aura")); }); }
+  function saludoPrev() { var n = (cfg.nombre || "").trim(); $("g-saludo").innerHTML = "En el celular: Buenas tardes" + (n ? ", <em>" + esc(n) + "</em>" : ""); }
+  $("g-temas").onclick = function (e) { var b = e.target.closest("[data-tema]"); if (!b) return; cfg.tema = b.getAttribute("data-tema"); aplicarTema(cfg.tema); marcarCambio(); };
+  function pintarGeneral() {
+    aplicarTema(cfg.tema); $("g-nombre").value = cfg.nombre || ""; saludoPrev();
+    $("g-pin").value = cfg.pin; $("g-puerto").value = cfg.puerto;
+    $("g-ciudad").value = cfg.ciudad || ""; $("g-pais").value = cfg.pais || "";
+    $("g-lhm").value = cfg.libre_hardware_monitor || "";
+    var g = cfg.google || {};
+    $("c-ical").value = g.calendario_ical || ""; $("c-correo").value = g.correo || ""; $("c-clave").value = g.clave_app || "";
+    $("c-claude").checked = cfg.claude_code !== false; $("c-codex").checked = cfg.codex !== false;
+  }
+  function enlazar(id, f) { $(id).addEventListener("input", function () { f(this); marcarCambio(); }); $(id).addEventListener("change", function () { f(this); marcarCambio(); }); }
+  enlazar("g-pin", function (e) { e.value = e.value.replace(/\D/g, "").slice(0, 6); cfg.pin = e.value; });
+  enlazar("g-puerto", function (e) { e.value = e.value.replace(/\D/g, ""); cfg.puerto = +e.value || e.value; });
+  enlazar("g-ciudad", function (e) { cfg.ciudad = e.value; });
+  enlazar("g-nombre", function (e) { cfg.nombre = e.value; saludoPrev(); });
+  enlazar("g-pais", function (e) { cfg.pais = e.value.toUpperCase(); });
+  enlazar("g-lhm", function (e) { cfg.libre_hardware_monitor = e.value; });
+  function google() { cfg.google = cfg.google || {}; return cfg.google; }
+  enlazar("c-ical", function (e) { google().calendario_ical = e.value.trim(); });
+  enlazar("c-correo", function (e) { google().correo = e.value.trim(); });
+  enlazar("c-clave", function (e) { google().clave_app = e.value; });
+  enlazar("c-claude", function (e) { cfg.claude_code = e.checked; });
+  enlazar("c-codex", function (e) { cfg.codex = e.checked; });
+  $("pin-azar").onclick = function () {
+    var a = new Uint32Array(1); crypto.getRandomValues(a);
+    cfg.pin = String(a[0] % 1000000).padStart(6, "0"); $("g-pin").value = cfg.pin; marcarCambio();
+  };
+  document.querySelectorAll("[data-ojo]").forEach(function (b) {
+    b.onclick = function () { var i = $(b.getAttribute("data-ojo")); var ver = i.type === "password"; i.type = ver ? "text" : "password"; b.textContent = ver ? "Ocultar" : "Mostrar"; };
+  });
+
+  /* ================= inicio ================= */
+  cargar().catch(function () {
+    $("carga-txt").textContent = "No pude conectarme con MiPanel. Ábrelo con MiPanel.bat y vuelve a intentarlo.";
+    $("carga").querySelector("b").textContent = "MiPanel no está abierto";
+  });
+})();
+</script>
+</body>
+</html>
